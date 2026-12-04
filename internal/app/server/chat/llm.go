@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	. "xiaozhi-esp32-server-golang/internal/data/client"
@@ -938,8 +939,8 @@ func (l *LLMManager) handleLLMResponse(ctx context.Context, userMessage *schema.
 
 				if len(llmResponse.ToolCalls) > 0 {
 					log.Debugf("获取到工具: %+v", llmResponse.ToolCalls)
-					toolCalls = append(toolCalls, llmResponse.ToolCalls...)
-					toolExecutor.Submit(llmResponse.ToolCalls)
+					submitted := toolExecutor.Submit(llmResponse.ToolCalls)
+					toolCalls = append(toolCalls, submitted...)
 				}
 
 				hasText := strings.TrimSpace(llmResponse.Text) != ""
@@ -1083,6 +1084,8 @@ func (l *LLMManager) DoLLmRequest(ctx context.Context, userMessage *schema.Messa
 	return nil
 }
 
+var chatMessageIDSeq uint64
+
 // AddMessage 添加消息到聊天历史（统一入口，适用于所有消息类型）
 func (l *LLMManager) AddMessage(ctx context.Context, msg *schema.Message) error {
 	if msg == nil {
@@ -1091,11 +1094,14 @@ func (l *LLMManager) AddMessage(ctx context.Context, msg *schema.Message) error 
 	}
 
 	// 生成 MessageID（使用 MD5 哈希缩短长度，避免超过数据库 varchar(64) 限制）
-	// 原始格式：{SessionID}-{Role}-{Timestamp}
-	rawMessageID := fmt.Sprintf("%s-%s-%d",
+	// 加入纳秒时间戳、原子自增序号和 ToolCallID，避免并发/批量 tool 消息在同一毫秒内发生 ID 碰撞
+	seq := atomic.AddUint64(&chatMessageIDSeq, 1)
+	rawMessageID := fmt.Sprintf("%s-%s-%d-%d-%s",
 		l.clientState.SessionID,
 		msg.Role,
-		time.Now().UnixMilli())
+		time.Now().UnixNano(),
+		seq,
+		msg.ToolCallID)
 	// 使用 MD5 哈希生成固定32字符的十六进制字符串
 	hash := md5.Sum([]byte(rawMessageID))
 	messageID := hex.EncodeToString(hash[:])
@@ -1160,7 +1166,7 @@ func (l *LLMManager) GetMessages(ctx context.Context, userMessage *schema.Messag
 			messageList = trimTrailingUserMessages(messageList)
 		}
 	} else if toolRoundMessages := toolRoundMessagesFromContext(ctx); len(toolRoundMessages) > 0 {
-		messageList = toolRoundMessages
+		messageList = AlignToolMessages(toolRoundMessages)
 	}
 
 	// 构建 system prompt
