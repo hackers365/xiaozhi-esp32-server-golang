@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -335,9 +336,7 @@ func (p *EinoLLMProvider) EinoResponseWithTools(ctx context.Context, sessionID s
 			if streamReader != nil {
 				defer streamReader.Close()
 
-				var currentToolCall *schema.ToolCall
-				var toolCallBuffer string
-				var isToolCallComplete bool
+				toolAcc := newStreamingToolCallAccumulator()
 				var streamChunkCount int
 
 				// 处理流式响应
@@ -349,13 +348,12 @@ func (p *EinoLLMProvider) EinoResponseWithTools(ctx context.Context, sessionID s
 							sendLLMError(responseChan, errors.New("流式响应为空"))
 							break
 						}
-						// 如果有未完成的工具调用，发送最后一次
-						if currentToolCall != nil {
-							completeMessage := &schema.Message{
+						// 发送剩余未提前刷出的工具调用（保持原始顺序）
+						if remaining := toolAcc.FlushRemaining(); len(remaining) > 0 {
+							responseChan <- &schema.Message{
 								Role:      schema.Assistant,
-								ToolCalls: []schema.ToolCall{*currentToolCall},
+								ToolCalls: remaining,
 							}
-							responseChan <- completeMessage
 						}
 						break
 					}
@@ -375,43 +373,19 @@ func (p *EinoLLMProvider) EinoResponseWithTools(ctx context.Context, sessionID s
 
 					if message != nil {
 						streamChunkCount++
-						// 检查是否是工具调用的开始
+						if message.Content != "" {
+							// 发送非工具调用的普通文本消息，避免同一分片同时带文本和 tool_calls 时丢失文本
+							textMsg := *message
+							textMsg.ToolCalls = nil
+							responseChan <- &textMsg
+						}
 						if len(message.ToolCalls) > 0 {
-							toolCall := message.ToolCalls[0]
-
-							if toolCall.Function.Name != "" {
-								// 新工具调用开始
-								currentToolCall = &toolCall
-								toolCallBuffer = toolCall.Function.Arguments
-								isToolCallComplete = false
-							} else if currentToolCall != nil {
-								// 累积工具调用参数
-								toolCallBuffer += toolCall.Function.Arguments
-								currentToolCall.Function.Arguments = toolCallBuffer
-
-								// 检查参数是否是完整的 JSON
-								if isValidJSON(toolCallBuffer) {
-									isToolCallComplete = true
-								}
-							}
-
-							// 如果工具调用完整，发送消息
-							if isToolCallComplete {
-								completeMessage := &schema.Message{
+							if ready := toolAcc.Append(message.ToolCalls); len(ready) > 0 {
+								responseChan <- &schema.Message{
 									Role:      schema.Assistant,
-									ToolCalls: []schema.ToolCall{*currentToolCall},
+									ToolCalls: ready,
 								}
-								responseChan <- completeMessage
-
-								// 重置状态
-								currentToolCall = nil
-								toolCallBuffer = ""
-								isToolCallComplete = false
 							}
-						} else if message.Content != "" {
-							// 发送非工具调用的普通消息
-							message.ToolCalls = nil
-							responseChan <- message
 						}
 					}
 				}
@@ -457,10 +431,133 @@ func (p *EinoLLMProvider) buildModelCallOptions() []model.Option {
 	return []model.Option{model.WithMaxTokens(p.maxTokens)}
 }
 
+type pendingToolCallSlot struct {
+	call    schema.ToolCall
+	emitted bool
+}
+
+// streamingToolCallAccumulator 按 index / id 聚合流式并发工具调用分片，
+// 避免多工具并发时只处理首个分片或相互覆盖丢弃。
+type streamingToolCallAccumulator struct {
+	slots    []*pendingToolCallSlot
+	byIndex  map[int]*pendingToolCallSlot
+	byID     map[string]*pendingToolCallSlot
+	lastSlot *pendingToolCallSlot
+}
+
+func newStreamingToolCallAccumulator() *streamingToolCallAccumulator {
+	return &streamingToolCallAccumulator{
+		byIndex: make(map[int]*pendingToolCallSlot),
+		byID:    make(map[string]*pendingToolCallSlot),
+	}
+}
+
+func (a *streamingToolCallAccumulator) Append(deltas []schema.ToolCall) []schema.ToolCall {
+	var ready []schema.ToolCall
+	for _, delta := range deltas {
+		slot := a.resolveSlot(delta)
+		if slot == nil || slot.emitted {
+			continue
+		}
+
+		if delta.ID != "" && slot.call.ID == "" {
+			slot.call.ID = delta.ID
+			a.byID[delta.ID] = slot
+		}
+		if delta.Type != "" && slot.call.Type == "" {
+			slot.call.Type = delta.Type
+		}
+		if delta.Index != nil && slot.call.Index == nil {
+			idx := *delta.Index
+			slot.call.Index = &idx
+		}
+		if delta.Function.Name != "" && slot.call.Function.Name == "" {
+			slot.call.Function.Name = delta.Function.Name
+		}
+		if delta.Function.Arguments != "" {
+			slot.call.Function.Arguments += delta.Function.Arguments
+		}
+
+		if slot.call.Function.Name != "" && isCompleteJSONObject(slot.call.Function.Arguments) {
+			slot.emitted = true
+			ready = append(ready, slot.call)
+		}
+	}
+	return ready
+}
+
+func (a *streamingToolCallAccumulator) FlushRemaining() []schema.ToolCall {
+	var remaining []schema.ToolCall
+	for _, slot := range a.slots {
+		if slot == nil || slot.emitted {
+			continue
+		}
+		if strings.TrimSpace(slot.call.Function.Name) == "" && strings.TrimSpace(slot.call.ID) == "" {
+			continue
+		}
+		if strings.TrimSpace(slot.call.Function.Arguments) == "" {
+			slot.call.Function.Arguments = "{}"
+		}
+		slot.emitted = true
+		remaining = append(remaining, slot.call)
+	}
+	return remaining
+}
+
+func (a *streamingToolCallAccumulator) resolveSlot(delta schema.ToolCall) *pendingToolCallSlot {
+	if delta.Index != nil {
+		idx := *delta.Index
+		if existing, ok := a.byIndex[idx]; ok {
+			isNewCallAfterEmit := existing.emitted && delta.Function.Name != "" && (delta.ID == "" || delta.ID != existing.call.ID)
+			if !isNewCallAfterEmit && (existing.call.ID == "" || delta.ID == "" || existing.call.ID == delta.ID) {
+				a.lastSlot = existing
+				return existing
+			}
+		}
+		slot := &pendingToolCallSlot{}
+		a.slots = append(a.slots, slot)
+		a.byIndex[idx] = slot
+		if delta.ID != "" {
+			a.byID[delta.ID] = slot
+		}
+		a.lastSlot = slot
+		return slot
+	}
+
+	if delta.ID != "" {
+		if existing, ok := a.byID[delta.ID]; ok {
+			a.lastSlot = existing
+			return existing
+		}
+		slot := &pendingToolCallSlot{}
+		a.slots = append(a.slots, slot)
+		a.byID[delta.ID] = slot
+		a.lastSlot = slot
+		return slot
+	}
+
+	if delta.Function.Name != "" {
+		slot := &pendingToolCallSlot{}
+		a.slots = append(a.slots, slot)
+		a.lastSlot = slot
+		return slot
+	}
+
+	return a.lastSlot
+}
+
 // isValidJSON 检查字符串是否是有效的JSON
 func isValidJSON(str string) bool {
 	var js map[string]interface{}
 	return json.Unmarshal([]byte(str), &js) == nil
+}
+
+func isCompleteJSONObject(str string) bool {
+	trimmed := strings.TrimSpace(str)
+	if !strings.HasPrefix(trimmed, "{") || !strings.HasSuffix(trimmed, "}") {
+		return false
+	}
+	return isValidJSON(trimmed)
 }
 
 // GetChatModel 获取底层的Eino ChatModel
