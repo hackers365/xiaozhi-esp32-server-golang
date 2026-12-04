@@ -11,6 +11,7 @@ const (
 	modelSeedTTS11Backend         = "seed-tts-1.1"
 	modelSeedTTS20StandardBackend = "seed-tts-2.0-standard"
 	modelSeedTTS20ExprBackend     = "seed-tts-2.0-expressive"
+	modelSeedTTS30Backend         = "doubao-seed-tts-3.0"
 	modelSeedICL10Backend         = "seed-icl-1.0"
 	modelSeedICL20StandardBackend = "seed-icl-2.0-standard"
 	modelSeedICL20ExprBackend     = "seed-icl-2.0-expressive"
@@ -20,6 +21,7 @@ type doubaoModelSelection struct {
 	ConfigModel  string
 	RequestModel string
 	ResourceID   string
+	IsV3API      bool
 }
 
 func normalizeDoubaoModelBackend(model string) string {
@@ -33,6 +35,8 @@ func normalizeDoubaoModelBackend(model string) string {
 		return modelSeedTTS20StandardBackend
 	case strings.ToLower(modelSeedTTS20ExprBackend):
 		return modelSeedTTS20ExprBackend
+	case strings.ToLower(modelSeedTTS30Backend), "seed-tts-3.0", "seed-tts-3.0-standard":
+		return modelSeedTTS30Backend
 	case strings.ToLower(modelSeedICL10Backend):
 		return modelSeedICL10Backend
 	case strings.ToLower(modelSeedICL20StandardBackend):
@@ -49,6 +53,8 @@ func inferDoubaoVoiceFamilyBackend(voice string) string {
 	switch {
 	case voice == "":
 		return "unknown"
+	case strings.Contains(voice, "_v3_uranus_bigtts"):
+		return "tts3"
 	case strings.HasPrefix(voice, "icl_uranus_"):
 		return "tts2"
 	case strings.HasPrefix(voice, "saturn_"):
@@ -69,6 +75,9 @@ func inferDoubaoVoiceFamilyBackend(voice string) string {
 func resolveDoubaoModelSelection(model, voice string) doubaoModelSelection {
 	voiceFamily := inferDoubaoVoiceFamilyBackend(voice)
 	normalized := normalizeDoubaoModelBackend(model)
+	if voiceFamily == "tts3" && (normalized == "" || normalized == modelSeedTTS11Backend || normalized == modelSeedTTS20StandardBackend || normalized == modelSeedTTS20ExprBackend) {
+		normalized = modelSeedTTS30Backend
+	}
 	if voiceFamily == "tts2" && normalized == modelSeedTTS11Backend {
 		normalized = modelSeedTTS20StandardBackend
 	}
@@ -77,6 +86,13 @@ func resolveDoubaoModelSelection(model, voice string) doubaoModelSelection {
 	}
 	if normalized == "" {
 		switch voiceFamily {
+		case "tts3":
+			return doubaoModelSelection{
+				ConfigModel:  modelSeedTTS30Backend,
+				RequestModel: modelSeedTTS30Backend,
+				ResourceID:   "",
+				IsV3API:      true,
+			}
 		case "icl2":
 			return doubaoModelSelection{
 				ConfigModel:  modelSeedICL20ExprBackend,
@@ -120,6 +136,8 @@ func resolveDoubaoModelSelection(model, voice string) doubaoModelSelection {
 			return doubaoModelSelection{ConfigModel: normalized, RequestModel: "", ResourceID: resourceSeedTTS20Backend}
 		}
 		return doubaoModelSelection{ConfigModel: normalized, RequestModel: modelSeedTTS20ExprBackend, ResourceID: resourceSeedTTS20Backend}
+	case modelSeedTTS30Backend:
+		return doubaoModelSelection{ConfigModel: modelSeedTTS30Backend, RequestModel: modelSeedTTS30Backend, ResourceID: "", IsV3API: true}
 	case modelSeedICL10Backend:
 		return doubaoModelSelection{ConfigModel: normalized, RequestModel: "", ResourceID: resourceSeedICL10Backend}
 	case modelSeedICL20StandardBackend:

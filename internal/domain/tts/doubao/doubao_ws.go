@@ -36,13 +36,14 @@ const (
 )
 
 type DoubaoWSProvider struct {
-	APIKey      string
-	AppID       string
-	AccessToken string
-	Model       string
-	ResourceID  string
-	Voice       string
-	WSURL       string
+	APIKey       string
+	AppID        string
+	AccessToken  string
+	Model        string
+	ResourceID   string
+	Voice        string
+	LanguageCode string
+	WSURL        string
 }
 
 type doubaoWSAttemptResult struct {
@@ -57,7 +58,11 @@ func NewDoubaoWSProvider(config map[string]interface{}) *DoubaoWSProvider {
 	model, _ := config["model"].(string)
 	resourceID, _ := config["resource_id"].(string)
 	voice, _ := config["voice"].(string)
+	languageCode, _ := config["language_code"].(string)
 	wsURL, _ := config["ws_url"].(string)
+	normalizedModel := normalizeDoubaoModel(model)
+	trimmedVoice := strings.TrimSpace(voice)
+	isTTS3 := isDoubaoTTS3Model(normalizedModel) || inferDoubaoVoiceFamily(trimmedVoice) == "tts3"
 	if strings.TrimSpace(wsURL) == "" {
 		if wsHost, ok := config["ws_host"].(string); ok && strings.TrimSpace(wsHost) != "" {
 			host := strings.TrimSpace(wsHost)
@@ -66,22 +71,33 @@ func NewDoubaoWSProvider(config map[string]interface{}) *DoubaoWSProvider {
 			} else {
 				wsURL = host
 			}
-			wsURL = strings.TrimRight(wsURL, "/") + "/api/v3/tts/unidirectional/stream"
+			if !isTTS3 {
+				wsURL = strings.TrimRight(wsURL, "/") + "/api/v3/tts/unidirectional/stream"
+			}
 		}
 	}
+	defaultWS := defaultDoubaoWSURL
+	if isTTS3 {
+		defaultWS = defaultDoubaoTTS3WS
+	}
 	return &DoubaoWSProvider{
-		APIKey:      strings.TrimSpace(apiKey),
-		AppID:       appID,
-		AccessToken: accessToken,
-		Model:       normalizeDoubaoModel(model),
-		ResourceID:  strings.TrimSpace(resourceID),
-		Voice:       strings.TrimSpace(voice),
-		WSURL:       normalizeDoubaoWSURL(wsURL),
+		APIKey:       strings.TrimSpace(apiKey),
+		AppID:        appID,
+		AccessToken:  accessToken,
+		Model:        normalizedModel,
+		ResourceID:   strings.TrimSpace(resourceID),
+		Voice:        trimmedVoice,
+		LanguageCode: strings.TrimSpace(languageCode),
+		WSURL:        normalizeDoubaoWSURLWithFallback(wsURL, defaultWS),
 	}
 }
 
 func normalizeDoubaoWSURL(raw string) string {
-	wsURL := normalizeDoubaoTTSURL(raw, defaultDoubaoWSURL)
+	return normalizeDoubaoWSURLWithFallback(raw, defaultDoubaoWSURL)
+}
+
+func normalizeDoubaoWSURLWithFallback(raw, fallback string) string {
+	wsURL := normalizeDoubaoTTSURL(raw, fallback)
 	wsURL = strings.TrimSpace(wsURL)
 	if strings.HasSuffix(wsURL, "/api/v3/tts/unidirectional") {
 		return wsURL + "/stream"
@@ -117,6 +133,9 @@ func (p *DoubaoWSProvider) TextToSpeechStream(ctx context.Context, text string, 
 	derivedResolved, err := resolveDoubaoTTSModel(p.Model, voice)
 	if err != nil {
 		return nil, err
+	}
+	if derivedResolved.IsV3API {
+		return p.streamWSV3(ctx, text, voice, sampleRate, frameDuration, derivedResolved)
 	}
 	explicitResourceID := strings.TrimSpace(p.ResourceID)
 	if sampleRate <= 0 {

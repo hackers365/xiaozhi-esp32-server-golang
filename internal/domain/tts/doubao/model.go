@@ -2,25 +2,30 @@ package doubao
 
 import (
 	"fmt"
+	"net/url"
 	"strings"
 )
 
 const (
-	defaultDoubaoTTSModel  = "seed-tts-1.1"
-	defaultDoubaoHTTPURL   = "https://openspeech.bytedance.com/api/v3/tts/unidirectional"
-	defaultDoubaoWSURL     = "wss://openspeech.bytedance.com/api/v3/tts/unidirectional/stream"
-	defaultDoubaoAudioFmt  = "mp3"
-	defaultDoubaoSampleHz  = 24000
-	resourceSeedTTS10      = "seed-tts-1.0"
-	resourceSeedTTS20      = "seed-tts-2.0"
-	resourceSeedICL10      = "seed-icl-1.0"
-	resourceSeedICL20      = "seed-icl-2.0"
-	modelSeedTTS11         = "seed-tts-1.1"
-	modelSeedTTS20Standard = "seed-tts-2.0-standard"
-	modelSeedTTS20Expr     = "seed-tts-2.0-expressive"
-	modelSeedICL10         = "seed-icl-1.0"
-	modelSeedICL20Standard = "seed-icl-2.0-standard"
-	modelSeedICL20Expr     = "seed-icl-2.0-expressive"
+	defaultDoubaoTTSModel   = "seed-tts-1.1"
+	defaultDoubaoHTTPURL    = "https://openspeech.bytedance.com/api/v3/tts/unidirectional"
+	defaultDoubaoWSURL      = "wss://openspeech.bytedance.com/api/v3/tts/unidirectional/stream"
+	defaultDoubaoTTS3HTTP   = "https://voice.cn-beijing.volces.com/api/v3/text-to-speech/{voice_id}/streaming"
+	defaultDoubaoTTS3WS     = "wss://voice.cn-beijing.volces.com/api/v3/text-to-speech/{voice_id}/streaming-input"
+	defaultDoubaoAudioFmt   = "mp3"
+	defaultDoubaoSampleHz   = 24000
+	defaultDoubaoTTS3Bitbps = 64000
+	resourceSeedTTS10       = "seed-tts-1.0"
+	resourceSeedTTS20       = "seed-tts-2.0"
+	resourceSeedICL10       = "seed-icl-1.0"
+	resourceSeedICL20       = "seed-icl-2.0"
+	modelSeedTTS11          = "seed-tts-1.1"
+	modelSeedTTS20Standard  = "seed-tts-2.0-standard"
+	modelSeedTTS20Expr      = "seed-tts-2.0-expressive"
+	modelSeedTTS30          = "doubao-seed-tts-3.0"
+	modelSeedICL10          = "seed-icl-1.0"
+	modelSeedICL20Standard  = "seed-icl-2.0-standard"
+	modelSeedICL20Expr      = "seed-icl-2.0-expressive"
 )
 
 type resolvedTTSModel struct {
@@ -28,6 +33,7 @@ type resolvedTTSModel struct {
 	RequestModel   string
 	ResourceID     string
 	IsCloneVoice   bool
+	IsV3API        bool
 	VoiceFamily    string
 	DerivedByVoice bool
 }
@@ -51,6 +57,8 @@ func normalizeDoubaoModel(model string) string {
 		return modelSeedTTS20Standard
 	case strings.ToLower(modelSeedTTS20Expr):
 		return modelSeedTTS20Expr
+	case strings.ToLower(modelSeedTTS30), "seed-tts-3.0", "seed-tts-3.0-standard":
+		return modelSeedTTS30
 	case strings.ToLower(modelSeedICL10):
 		return modelSeedICL10
 	case strings.ToLower(modelSeedICL20Standard):
@@ -62,11 +70,17 @@ func normalizeDoubaoModel(model string) string {
 	}
 }
 
+func isDoubaoTTS3Model(model string) bool {
+	return normalizeDoubaoModel(model) == modelSeedTTS30
+}
+
 func inferDoubaoVoiceFamily(voice string) string {
 	voice = strings.TrimSpace(strings.ToLower(voice))
 	switch {
 	case voice == "":
 		return "unknown"
+	case strings.Contains(voice, "_v3_uranus_bigtts"):
+		return "tts3"
 	case strings.HasPrefix(voice, "icl_uranus_"):
 		return "tts2"
 	case strings.HasPrefix(voice, "saturn_"):
@@ -97,6 +111,9 @@ func resolveDoubaoTTSModel(model, voice string) (resolvedTTSModel, error) {
 	voiceFamily := inferDoubaoVoiceFamily(voice)
 	isClone := voiceFamily == "icl1" || voiceFamily == "icl2"
 	normalized := normalizeDoubaoModel(model)
+	if voiceFamily == "tts3" && (normalized == "" || normalized == modelSeedTTS11 || normalized == modelSeedTTS20Standard || normalized == modelSeedTTS20Expr) {
+		normalized = modelSeedTTS30
+	}
 	if voiceFamily == "tts2" && normalized == modelSeedTTS11 {
 		normalized = modelSeedTTS20Standard
 	}
@@ -105,6 +122,16 @@ func resolveDoubaoTTSModel(model, voice string) (resolvedTTSModel, error) {
 	}
 	if normalized == "" {
 		switch voiceFamily {
+		case "tts3":
+			return resolvedTTSModel{
+				ConfigModel:    modelSeedTTS30,
+				RequestModel:   modelSeedTTS30,
+				ResourceID:     "",
+				IsCloneVoice:   false,
+				IsV3API:        true,
+				VoiceFamily:    voiceFamily,
+				DerivedByVoice: true,
+			}, nil
 		case "icl2":
 			return resolvedTTSModel{
 				ConfigModel:    modelSeedICL20Expr,
@@ -172,6 +199,10 @@ func resolveDoubaoTTSModel(model, voice string) (resolvedTTSModel, error) {
 			resolved.RequestModel = modelSeedTTS20Expr
 		}
 		resolved.ResourceID = resourceSeedTTS20
+	case modelSeedTTS30:
+		resolved.RequestModel = modelSeedTTS30
+		resolved.ResourceID = ""
+		resolved.IsV3API = true
 	case modelSeedICL10:
 		resolved.RequestModel = ""
 		resolved.ResourceID = resourceSeedICL10
@@ -185,13 +216,20 @@ func resolveDoubaoTTSModel(model, voice string) (resolvedTTSModel, error) {
 		return resolvedTTSModel{}, fmt.Errorf("不支持的豆包 TTS 模型: %s", model)
 	}
 
+	if resolved.IsV3API {
+		if voiceFamily == "tts1_bigtts" || voiceFamily == "tts2" {
+			return resolvedTTSModel{}, fmt.Errorf("豆包语音合成大模型 3.0 仅支持 3.0 音色或 3.0 复刻音色，不支持 1.0/2.0 公版音色: %s", voice)
+		}
+		return resolved, nil
+	}
+
 	if voiceFamily == "icl1" && resolved.ResourceID != resourceSeedICL10 {
 		return resolvedTTSModel{}, fmt.Errorf("豆包复刻 1.0 音色需要匹配 seed-icl-1.0 模型族")
 	}
 	if voiceFamily == "icl2" && resolved.ResourceID != resourceSeedICL20 {
 		return resolvedTTSModel{}, fmt.Errorf("豆包复刻 2.0 音色需要匹配 seed-icl-2.0 模型族")
 	}
-	if (voiceFamily == "tts1" || voiceFamily == "tts1_bigtts" || voiceFamily == "tts2") && strings.HasPrefix(resolved.ResourceID, "seed-icl-") {
+	if (voiceFamily == "tts1" || voiceFamily == "tts1_bigtts" || voiceFamily == "tts2" || voiceFamily == "tts3") && strings.HasPrefix(resolved.ResourceID, "seed-icl-") {
 		return resolvedTTSModel{}, fmt.Errorf("豆包公版音色不能使用 ICL 复刻模型族")
 	}
 	if voiceFamily == "tts1" && resolved.ResourceID == resourceSeedTTS20 {
@@ -199,4 +237,39 @@ func resolveDoubaoTTSModel(model, voice string) (resolvedTTSModel, error) {
 	}
 
 	return resolved, nil
+}
+
+func buildDoubaoTTS3Endpoint(rawURL, defaultTemplate, voiceID string, isWS bool) string {
+	escapedVoice := url.PathEscape(strings.TrimSpace(voiceID))
+	raw := strings.TrimSpace(rawURL)
+	if raw == "" || isLegacyDoubaoUnidirectionalURL(raw) {
+		return strings.ReplaceAll(defaultTemplate, "{voice_id}", escapedVoice)
+	}
+	if strings.Contains(raw, "{voice_id}") {
+		return strings.ReplaceAll(raw, "{voice_id}", escapedVoice)
+	}
+	if strings.Contains(raw, "/api/v3/text-to-speech/") {
+		return raw
+	}
+	base := strings.TrimRight(raw, "/")
+	if isWS {
+		return base + "/api/v3/text-to-speech/" + escapedVoice + "/streaming-input"
+	}
+	return base + "/api/v3/text-to-speech/" + escapedVoice + "/streaming"
+}
+
+func isLegacyDoubaoUnidirectionalURL(raw string) bool {
+	lower := strings.ToLower(strings.TrimSpace(raw))
+	return lower == strings.ToLower(defaultDoubaoHTTPURL) ||
+		lower == strings.ToLower(defaultDoubaoWSURL) ||
+		strings.Contains(lower, "/api/v3/tts/unidirectional")
+}
+
+func normalizeDoubaoTTS3SampleRate(sampleRate int) int {
+	switch sampleRate {
+	case 8000, 16000, 22050, 24000, 32000, 44100, 48000:
+		return sampleRate
+	default:
+		return defaultDoubaoSampleHz
+	}
 }

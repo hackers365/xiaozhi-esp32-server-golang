@@ -11,6 +11,20 @@ import (
 )
 
 func TestGetDoubaoVoicesByModel(t *testing.T) {
+	v3 := GetDoubaoVoicesByModel("doubao-seed-tts-3.0")
+	if len(v3) < 500 {
+		t.Fatalf("doubao-seed-tts-3.0 voices = %d, want >= 500", len(v3))
+	}
+	assertUniqueVoices(t, "doubao-seed-tts-3.0", v3)
+	assertHasVoice(t, "doubao-seed-tts-3.0", v3, "multi_female_tuanzi_v3_uranus_bigtts")
+	assertHasVoice(t, "doubao-seed-tts-3.0", v3, "multi_female_vv_v3_uranus_bigtts")
+	assertHasVoice(t, "doubao-seed-tts-3.0", v3, "multi_male_jamie_v3_uranus_bigtts")
+
+	v3Alias := GetDoubaoVoicesByModel("seed-tts-3.0")
+	if len(v3Alias) != len(v3) {
+		t.Fatalf("seed-tts-3.0 alias voices = %d, want %d", len(v3Alias), len(v3))
+	}
+
 	v2 := GetDoubaoVoicesByModel("seed-tts-2.0-standard")
 	if len(v2) < 400 {
 		t.Fatalf("seed-tts-2.0-standard voices = %d, want >= 400", len(v2))
@@ -63,9 +77,26 @@ func TestDoubaoVoiceOptionsModelRoutingAndLegacyVoiceRetention(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertHasVoice(t, "doubao_ws 1.1 override", v1, "zh_female_cancan_mars_bigtts")
+
+	// Unsaved model override switches to 3.0 voices.
+	v3, err := getVoiceOptionsForUser(db, nil, 0, "doubao_ws", cfg.ConfigID, "", "", "doubao-seed-tts-3.0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertHasVoice(t, "doubao_ws 3.0 override", v3, "multi_female_tuanzi_v3_uranus_bigtts")
 }
 
 func TestResolveDoubaoModelSelectionBackend(t *testing.T) {
+	v3Sel := resolveDoubaoModelSelection("doubao-seed-tts-3.0", "multi_female_tuanzi_v3_uranus_bigtts")
+	if !v3Sel.IsV3API || v3Sel.ConfigModel != modelSeedTTS30Backend || v3Sel.RequestModel != modelSeedTTS30Backend {
+		t.Fatalf("3.0 selection = %#v", v3Sel)
+	}
+
+	v3Auto := resolveDoubaoModelSelection("seed-tts-2.0-standard", "multi_female_tuanzi_v3_uranus_bigtts")
+	if !v3Auto.IsV3API || v3Auto.ConfigModel != modelSeedTTS30Backend {
+		t.Fatalf("3.0 auto selection = %#v", v3Auto)
+	}
+
 	sel := resolveDoubaoModelSelection("seed-tts-2.0-standard", "ICL_uranus_zh_female_xingganyujie_tob")
 	if sel.ResourceID != resourceSeedTTS20Backend || sel.RequestModel != "" {
 		t.Fatalf("ICL_uranus selection = %#v, want resource=%q requestModel=''", sel, resourceSeedTTS20Backend)
@@ -108,6 +139,39 @@ func TestPreviewDoubaoClonedVoiceWithAPIKeyAndDoneCode(t *testing.T) {
 	}
 	if gotResourceID != "seed-tts-2.0" {
 		t.Fatalf("X-Api-Resource-Id = %q, want seed-tts-2.0", gotResourceID)
+	}
+}
+
+func TestPreviewDoubaoTTS3Voice(t *testing.T) {
+	var gotPath, gotAPIKey string
+	chunkB64 := base64.StdEncoding.EncodeToString([]byte("fake-v3-mp3"))
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.Path
+		gotAPIKey = r.Header.Get("X-Api-Key")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"event":"ready","session_id":"s1"}` + "\n"))
+		_, _ = w.Write([]byte(`{"event":"audio","audio":"` + chunkB64 + `"}` + "\n"))
+		_, _ = w.Write([]byte(`{"event":"final","is_final":true,"reason":"TTS_STREAM_FINAL_REASON_CLOSED"}` + "\n"))
+	}))
+	defer srv.Close()
+
+	vcc := &VoiceCloneController{HTTPClient: srv.Client()}
+	audio, contentType, err := vcc.previewDoubaoClonedVoice(context.Background(), map[string]any{
+		"api_key": "v3-key",
+		"model":   "doubao-seed-tts-3.0",
+		"api_url": srv.URL,
+	}, "multi_female_tuanzi_v3_uranus_bigtts", "你好3.0")
+	if err != nil {
+		t.Fatalf("previewDoubaoClonedVoice 3.0 error = %v", err)
+	}
+	if string(audio) != "fake-v3-mp3" || contentType != "audio/mpeg" {
+		t.Fatalf("audio=%q contentType=%q", string(audio), contentType)
+	}
+	if gotPath != "/api/v3/text-to-speech/multi_female_tuanzi_v3_uranus_bigtts/streaming" {
+		t.Fatalf("path = %q", gotPath)
+	}
+	if gotAPIKey != "v3-key" {
+		t.Fatalf("X-Api-Key = %q", gotAPIKey)
 	}
 }
 
