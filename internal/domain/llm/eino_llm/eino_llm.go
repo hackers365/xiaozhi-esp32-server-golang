@@ -495,6 +495,9 @@ func (a *streamingToolCallAccumulator) FlushRemaining() []schema.ToolCall {
 		if strings.TrimSpace(slot.call.Function.Name) == "" && strings.TrimSpace(slot.call.ID) == "" {
 			continue
 		}
+		if strings.TrimSpace(slot.call.Function.Arguments) == "" {
+			slot.call.Function.Arguments = "{}"
+		}
 		slot.emitted = true
 		remaining = append(remaining, slot.call)
 	}
@@ -505,7 +508,8 @@ func (a *streamingToolCallAccumulator) resolveSlot(delta schema.ToolCall) *pendi
 	if delta.Index != nil {
 		idx := *delta.Index
 		if existing, ok := a.byIndex[idx]; ok {
-			if existing.call.ID == "" || delta.ID == "" || existing.call.ID == delta.ID {
+			isNewCallAfterEmit := existing.emitted && delta.Function.Name != "" && (delta.ID == "" || delta.ID != existing.call.ID)
+			if !isNewCallAfterEmit && (existing.call.ID == "" || delta.ID == "" || existing.call.ID == delta.ID) {
 				a.lastSlot = existing
 				return existing
 			}

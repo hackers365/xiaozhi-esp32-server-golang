@@ -375,6 +375,7 @@ func TestAddMessageGeneratesUniqueIDsForBurstToolMessages(t *testing.T) {
 
 func TestHandleToolCallResponseAlignsDuplicateAndEmptyToolCallIDs(t *testing.T) {
 	toolName := fmt.Sprintf("e2e_dup_tool_%d", time.Now().UnixNano())
+	var execCount atomic.Int32
 	if err := mcp.GetLocalMCPManager().RegisterToolFunc(
 		toolName,
 		"重复ID对齐测试工具",
@@ -382,7 +383,8 @@ func TestHandleToolCallResponseAlignsDuplicateAndEmptyToolCallIDs(t *testing.T) 
 			Query string `json:"query"`
 		}{},
 		func(ctx context.Context, argumentsInJSON string) (string, error) {
-			return "ok", nil
+			n := execCount.Add(1)
+			return fmt.Sprintf("ok-%d", n), nil
 		},
 	); err != nil {
 		t.Fatalf("RegisterToolFunc failed: %v", err)
@@ -391,32 +393,138 @@ func TestHandleToolCallResponseAlignsDuplicateAndEmptyToolCallIDs(t *testing.T) 
 		mcp.GetLocalMCPManager().UnregisterTool(toolName)
 	})
 
-	manager := newTestLLMManager(data_client.MemoryModeShort)
-	manager.clientState.SessionID = "dup-id-session"
+	var (
+		mu            sync.Mutex
+		receivedMsgs  []openAIRequestMessage
+		validationErr error
+	)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req openAIChatRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		mu.Lock()
+		validationErr = validateOpenAIToolCallSequence(req.Messages)
+		receivedMsgs = req.Messages
+		mu.Unlock()
 
-	executor := newToolCallExecutor(manager, context.Background())
-	// 两次空 ID + 同一参数调用，应分配各自唯一 ID 并全部执行
-	submitted := executor.Submit([]schema.ToolCall{
+		w.Header().Set("Content-Type", "text/event-stream")
+		flusher, _ := w.(http.Flusher)
+		_, _ = fmt.Fprint(w, "data: {\"id\":\"cmpl-dup\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"已完成\"},\"finish_reason\":null}]}\n\n")
+		_, _ = fmt.Fprint(w, "data: {\"id\":\"cmpl-dup\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n")
+		_, _ = fmt.Fprint(w, "data: [DONE]\n\n")
+		if flusher != nil {
+			flusher.Flush()
+		}
+	}))
+	defer server.Close()
+
+	newConfiguredManager := func(sessionID string) *LLMManager {
+		cs := &data_client.ClientState{
+			DeviceID:  "dup-dev-" + sessionID,
+			AgentID:   "dup-agent-" + sessionID,
+			SessionID: sessionID,
+			Dialogue:  &data_client.Dialogue{},
+			DeviceConfig: config_types.UConfig{
+				MemoryMode: data_client.MemoryModeShort,
+				Llm: config_types.LlmConfig{
+					Provider: "openai",
+					Config: map[string]interface{}{
+						"type":       "openai",
+						"model_name": "gpt-4o-mini",
+						"api_key":    "test-key",
+						"base_url":   server.URL + "/v1",
+						"streamable": true,
+					},
+				},
+			},
+			SystemPrompt: "你是一个测试助手",
+		}
+		ttsMgr := NewTTSManager(cs, nil, nil)
+		return NewLLMManager(cs, nil, ttsMgr, nil, nil)
+	}
+
+	// Case 1: executor == nil，包含 2 个同参空 ID + 2 个重复非空 ID，直接调用 handleToolCallResponse
+	manager1 := newConfiguredManager("dup-id-nil-exec")
+	ctx := context.WithValue(context.Background(), "nest", 2)
+	_ = manager1.AddMessage(ctx, schema.UserMessage("执行重复与空ID测试"))
+
+	rawCalls := []schema.ToolCall{
 		{Type: "function", Function: schema.FunctionCall{Name: toolName, Arguments: `{"query":"same"}`}},
 		{Type: "function", Function: schema.FunctionCall{Name: toolName, Arguments: `{"query":"same"}`}},
-	})
-	if len(submitted) != 2 {
-		t.Fatalf("expected 2 submitted calls for empty IDs, got %d", len(submitted))
+		{ID: "dup_call_1", Type: "function", Function: schema.FunctionCall{Name: toolName, Arguments: `{"query":"dup"}`}},
+		{ID: "dup_call_1", Type: "function", Function: schema.FunctionCall{Name: toolName, Arguments: `{"query":"dup"}`}},
 	}
-	if submitted[0].ID == "" || submitted[1].ID == "" || submitted[0].ID == submitted[1].ID {
-		t.Fatalf("expected distinct auto-generated IDs, got %q and %q", submitted[0].ID, submitted[1].ID)
-	}
-
-	// 重复的非空 ID 应被去重
-	dupSubmitted := executor.Submit([]schema.ToolCall{
-		{ID: submitted[0].ID, Type: "function", Function: schema.FunctionCall{Name: toolName, Arguments: `{"query":"same"}`}},
-	})
-	if len(dupSubmitted) != 0 {
-		t.Fatalf("expected duplicate ID to be skipped, got %d", len(dupSubmitted))
+	respMsg := schema.AssistantMessage("", append([]schema.ToolCall(nil), rawCalls...))
+	if _, err := manager1.handleToolCallResponse(ctx, respMsg, rawCalls, nil); err != nil {
+		t.Fatalf("handleToolCallResponse(executor=nil) failed: %v", err)
 	}
 
-	results := executor.Wait()
-	if len(results) != 2 {
-		t.Fatalf("expected 2 execution results, got %d", len(results))
+	if got := execCount.Load(); got != 3 {
+		t.Fatalf("expected 3 unique tool executions (2 empty IDs + 1 deduplicated ID), got %d", got)
+	}
+	mu.Lock()
+	valErr := validationErr
+	msgs := append([]openAIRequestMessage(nil), receivedMsgs...)
+	mu.Unlock()
+	if valErr != nil {
+		t.Fatalf("OpenAI validator rejected aligned messages: %v", valErr)
+	}
+
+	var assistantToolCalls int
+	var toolRespCount int
+	for _, m := range msgs {
+		if m.Role == "assistant" && len(m.ToolCalls) > 0 {
+			assistantToolCalls = len(m.ToolCalls)
+		}
+		if m.Role == "tool" {
+			toolRespCount++
+		}
+	}
+	if assistantToolCalls != 3 || toolRespCount != 3 {
+		t.Fatalf("expected assistant with 3 tool_calls and 3 tool responses, got assistant=%d tool=%d", assistantToolCalls, toolRespCount)
+	}
+
+	// Case 2: executor != nil，既有已提交调用，又有未提前提交的两个同参空 ID 调用
+	execCount.Store(0)
+	manager2 := newConfiguredManager("dup-id-nonnil-exec")
+	_ = manager2.AddMessage(ctx, schema.UserMessage("执行非空executor混合测试"))
+
+	executor := newToolCallExecutor(manager2, ctx)
+	preSubmitted := executor.Submit([]schema.ToolCall{
+		{ID: "pre_1", Type: "function", Function: schema.FunctionCall{Name: toolName, Arguments: `{"query":"pre"}`}},
+	})
+	mixedCalls := []schema.ToolCall{
+		preSubmitted[0],
+		{Type: "function", Function: schema.FunctionCall{Name: toolName, Arguments: `{"query":"same"}`}},
+		{Type: "function", Function: schema.FunctionCall{Name: toolName, Arguments: `{"query":"same"}`}},
+	}
+	respMsg2 := schema.AssistantMessage("", append([]schema.ToolCall(nil), mixedCalls...))
+	if _, err := manager2.handleToolCallResponse(ctx, respMsg2, mixedCalls, executor); err != nil {
+		t.Fatalf("handleToolCallResponse(executor!=nil) failed: %v", err)
+	}
+	if got := execCount.Load(); got != 3 {
+		t.Fatalf("expected 3 tool executions for executor!=nil mixed calls, got %d", got)
+	}
+	mu.Lock()
+	valErr2 := validationErr
+	msgs2 := append([]openAIRequestMessage(nil), receivedMsgs...)
+	mu.Unlock()
+	if valErr2 != nil {
+		t.Fatalf("OpenAI validator rejected executor!=nil messages: %v", valErr2)
+	}
+	assistantToolCalls = 0
+	toolRespCount = 0
+	for _, m := range msgs2 {
+		if m.Role == "assistant" && len(m.ToolCalls) > 0 {
+			assistantToolCalls = len(m.ToolCalls)
+		}
+		if m.Role == "tool" {
+			toolRespCount++
+		}
+	}
+	if assistantToolCalls != 3 || toolRespCount != 3 {
+		t.Fatalf("expected assistant with 3 tool_calls and 3 tool responses in Case 2, got assistant=%d tool=%d", assistantToolCalls, toolRespCount)
 	}
 }

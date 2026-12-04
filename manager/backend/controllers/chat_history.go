@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 	"xiaozhi/manager/backend/models"
 
@@ -30,7 +31,7 @@ type SaveMessageRequest struct {
 	AgentID       string                 `json:"agent_id" binding:"required"`
 	SessionID     string                 `json:"session_id,omitempty"`
 	Role          string                 `json:"role" binding:"required,oneof=user assistant system tool"`
-	Content       string                 `json:"content" binding:"required"`
+	Content       string                 `json:"content"`
 	ToolCallID    string                 `json:"tool_call_id,omitempty"`    // 工具调用ID（Tool角色使用）
 	ToolCallsJSON *string                `json:"tool_calls_json,omitempty"` // 工具调用列表JSON（Assistant角色使用），nil 表示 NULL
 	AudioData     string                 `json:"audio_data,omitempty"`      // base64编码
@@ -40,12 +41,36 @@ type SaveMessageRequest struct {
 	Metadata      map[string]interface{} `json:"metadata,omitempty"`
 }
 
+func hasNonEmptyToolCallsJSON(raw *string) bool {
+	if raw == nil {
+		return false
+	}
+	trimmed := strings.TrimSpace(*raw)
+	if trimmed == "" {
+		return false
+	}
+	var calls []json.RawMessage
+	if err := json.Unmarshal([]byte(trimmed), &calls); err != nil {
+		return false
+	}
+	return len(calls) > 0
+}
+
 // SaveMessage 保存消息
 func (c *ChatHistoryController) SaveMessage(ctx *gin.Context) {
 	var req SaveMessageRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
+	}
+
+	// tool 消息允许空输出；assistant 消息在携带有效 tool_calls_json 时允许无前置文本；其余场景要求 content 非空
+	if req.Content == "" {
+		allowEmpty := req.Role == "tool" || (req.Role == "assistant" && hasNonEmptyToolCallsJSON(req.ToolCallsJSON))
+		if !allowEmpty {
+			ctx.JSON(http.StatusBadRequest, gin.H{"error": "content 不能为空"})
+			return
+		}
 	}
 
 	// 验证设备存在（使用device_name字段查询）
