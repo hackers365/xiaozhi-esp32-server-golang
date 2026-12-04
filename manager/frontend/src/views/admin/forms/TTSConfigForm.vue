@@ -26,7 +26,7 @@
       <el-form-item label="认证方式" prop="doubao_ws.auth_mode">
         <el-radio-group v-model="model.doubao_ws.auth_mode">
           <el-radio-button value="api_key">新版 API Key（推荐）</el-radio-button>
-          <el-radio-button value="legacy">旧版 AppID + Token</el-radio-button>
+          <el-radio-button value="legacy" :disabled="isDoubaoTTS3Model(model.doubao_ws.model)">旧版 AppID + Token</el-radio-button>
         </el-radio-group>
       </el-form-item>
       <el-form-item v-if="model.doubao_ws.auth_mode !== 'legacy'" label="API Key" prop="doubao_ws.api_key">
@@ -50,7 +50,7 @@
           <el-option v-for="option in DOUBAO_MODEL_OPTIONS" :key="option.value" :label="option.label" :value="option.value" />
         </el-select>
       </el-form-item>
-      <el-form-item label="资源 ID" prop="doubao_ws.resource_id">
+      <el-form-item v-if="!isDoubaoTTS3Model(model.doubao_ws.model)" label="资源 ID" prop="doubao_ws.resource_id">
         <el-input v-model="model.doubao_ws.resource_id" placeholder="可选；留空自动按模型映射（如 seed-tts-2.0 / seed-icl-2.0）" />
       </el-form-item>
       <el-form-item label="音色" prop="doubao_ws.voice">
@@ -68,7 +68,7 @@
         </el-select>
       </el-form-item>
       <el-form-item label="WebSocket URL" prop="doubao_ws.ws_url" label-width="unset">
-        <el-input v-model="model.doubao_ws.ws_url" placeholder="wss://openspeech.bytedance.com/api/v3/tts/unidirectional/stream" />
+        <el-input v-model="model.doubao_ws.ws_url" :placeholder="getDefaultDoubaoWSURL(model.doubao_ws.model)" />
       </el-form-item>
     </template>
 
@@ -565,7 +565,7 @@ import { TTS_PROVIDER_OPTIONS } from './ttsProviderOptions'
 import XunfeiCommonConfig from './XunfeiCommonConfig.vue'
 import VoicePreviewButton from '@/components/common/VoicePreviewButton.vue'
 import { ALIYUN_TTS_MODEL_OPTIONS, isAliyunQwenTtsModel, resolveAliyunAPIURL, serializeAliyunTtsConfig, supportsAliyunInstruction } from './aliyunTtsOptions'
-import { DOUBAO_MODEL_OPTIONS, serializeDoubaoWSConfig } from './doubaoTtsOptions'
+import { DOUBAO_MODEL_OPTIONS, getDefaultDoubaoWSURL, isDoubaoTTS3Model, serializeDoubaoWSConfig } from './doubaoTtsOptions'
 
 const props = defineProps({
   model: { type: Object, required: true },

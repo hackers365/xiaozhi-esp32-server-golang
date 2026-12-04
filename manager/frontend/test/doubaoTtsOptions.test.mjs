@@ -4,13 +4,18 @@ import assert from 'node:assert/strict'
 import {
   DOUBAO_AUTH_MODE_API_KEY,
   DOUBAO_AUTH_MODE_LEGACY,
+  DOUBAO_MODEL_TTS_3_0,
   DEFAULT_DOUBAO_MODEL,
   DEFAULT_DOUBAO_WS_URL,
+  DEFAULT_DOUBAO_TTS3_WS_URL,
   createDefaultDoubaoWSConfig,
   detectDoubaoAuthMode,
+  getDefaultDoubaoWSURL,
+  isDoubaoTTS3Model,
   normalizeDoubaoWSConfig,
   reconcileDoubaoVoice,
-  serializeDoubaoWSConfig
+  serializeDoubaoWSConfig,
+  syncDoubaoWSConfigForModel
 } from '../src/views/admin/forms/doubaoTtsOptions.js'
 
 test('detectDoubaoAuthMode prefers api_key when present and falls back to legacy for existing configs', () => {
@@ -80,4 +85,41 @@ test('reconcileDoubaoVoice keeps custom voice and switches mismatched system voi
   assert.equal(reconcileDoubaoVoice(v2, v1, 'zh_female_vv_uranus_bigtts'), 'zh_female_cancan_mars_bigtts')
   assert.equal(reconcileDoubaoVoice(v2, v1, 'custom_speaker_id'), 'custom_speaker_id')
   assert.equal(reconcileDoubaoVoice(v2, v2, 'ICL_uranus_zh_female_xingganyujie_tob'), 'ICL_uranus_zh_female_xingganyujie_tob')
+})
+
+test('doubao-seed-tts-3.0 helpers enforce api_key auth and auto-switch default ws_url without clobbering custom URLs', () => {
+  assert.equal(isDoubaoTTS3Model(DOUBAO_MODEL_TTS_3_0), true)
+  assert.equal(isDoubaoTTS3Model('seed-tts-3.0'), true)
+  assert.equal(isDoubaoTTS3Model('seed-tts-2.0-standard'), false)
+  assert.equal(getDefaultDoubaoWSURL(DOUBAO_MODEL_TTS_3_0), DEFAULT_DOUBAO_TTS3_WS_URL)
+  assert.equal(getDefaultDoubaoWSURL('seed-tts-2.0-standard'), DEFAULT_DOUBAO_WS_URL)
+
+  const form = createDefaultDoubaoWSConfig()
+  form.auth_mode = DOUBAO_AUTH_MODE_LEGACY
+  syncDoubaoWSConfigForModel(form, DOUBAO_MODEL_TTS_3_0)
+  assert.equal(form.auth_mode, DOUBAO_AUTH_MODE_API_KEY)
+  assert.equal(form.ws_url, DEFAULT_DOUBAO_TTS3_WS_URL)
+
+  syncDoubaoWSConfigForModel(form, 'seed-tts-2.0-standard')
+  assert.equal(form.ws_url, DEFAULT_DOUBAO_WS_URL)
+
+  const customForm = { ...createDefaultDoubaoWSConfig(), ws_url: 'wss://proxy.example.com/tts' }
+  syncDoubaoWSConfigForModel(customForm, DOUBAO_MODEL_TTS_3_0)
+  assert.equal(customForm.ws_url, 'wss://proxy.example.com/tts')
+
+  const serializedV3 = serializeDoubaoWSConfig({
+    auth_mode: DOUBAO_AUTH_MODE_LEGACY,
+    api_key: ' key-v3 ',
+    appid: 'legacy-app',
+    access_token: 'legacy-tok',
+    model: DOUBAO_MODEL_TTS_3_0,
+    resource_id: 'seed-tts-2.0',
+    voice: 'multi_female_tuanzi_v3_uranus_bigtts',
+    ws_url: DEFAULT_DOUBAO_WS_URL
+  })
+  assert.equal(serializedV3.api_key, 'key-v3')
+  assert.equal('appid' in serializedV3, false)
+  assert.equal('access_token' in serializedV3, false)
+  assert.equal(serializedV3.resource_id, '')
+  assert.equal(serializedV3.ws_url, DEFAULT_DOUBAO_TTS3_WS_URL)
 })

@@ -49,13 +49,14 @@ func getHTTPClient() *http.Client {
 const doubaoTTSStreamDoneCode = 20000000
 
 type DoubaoTTSProvider struct {
-	APIKey      string
-	AppID       string
-	AccessToken string
-	Model       string
-	ResourceID  string
-	Voice       string
-	APIURL      string
+	APIKey       string
+	AppID        string
+	AccessToken  string
+	Model        string
+	ResourceID   string
+	Voice        string
+	LanguageCode string
+	APIURL       string
 }
 
 type doubaoTTSV3Request struct {
@@ -95,16 +96,25 @@ func NewDoubaoTTSProvider(config map[string]interface{}) *DoubaoTTSProvider {
 	model, _ := config["model"].(string)
 	resourceID, _ := config["resource_id"].(string)
 	voice, _ := config["voice"].(string)
+	languageCode, _ := config["language_code"].(string)
 	apiURL, _ := config["api_url"].(string)
 
+	normalizedModel := normalizeDoubaoModel(model)
+	trimmedVoice := strings.TrimSpace(voice)
+	defaultURL := defaultDoubaoHTTPURL
+	if isDoubaoTTS3Model(normalizedModel) || inferDoubaoVoiceFamily(trimmedVoice) == "tts3" {
+		defaultURL = defaultDoubaoTTS3HTTP
+	}
+
 	return &DoubaoTTSProvider{
-		APIKey:      strings.TrimSpace(apiKey),
-		AppID:       appID,
-		AccessToken: accessToken,
-		Model:       normalizeDoubaoModel(model),
-		ResourceID:  strings.TrimSpace(resourceID),
-		Voice:       strings.TrimSpace(voice),
-		APIURL:      normalizeDoubaoTTSURL(apiURL, defaultDoubaoHTTPURL),
+		APIKey:       strings.TrimSpace(apiKey),
+		AppID:        appID,
+		AccessToken:  accessToken,
+		Model:        normalizedModel,
+		ResourceID:   strings.TrimSpace(resourceID),
+		Voice:        trimmedVoice,
+		LanguageCode: strings.TrimSpace(languageCode),
+		APIURL:       normalizeDoubaoTTSURL(apiURL, defaultURL),
 	}
 }
 
@@ -155,6 +165,9 @@ func (p *DoubaoTTSProvider) streamHTTP(ctx context.Context, text string, sampleR
 	resolved, err := resolveDoubaoTTSModel(p.Model, voice)
 	if err != nil {
 		return nil, err
+	}
+	if resolved.IsV3API {
+		return p.streamHTTPV3(ctx, text, voice, sampleRate, frameDuration, resolved)
 	}
 	if strings.TrimSpace(p.ResourceID) != "" {
 		resolved.ResourceID = strings.TrimSpace(p.ResourceID)

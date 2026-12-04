@@ -156,23 +156,23 @@ asr:
 # 语音合成（TTS）配置
 tts:
   provider: "doubao_ws"  # 选择tts的类型 doubao, doubao_ws, cosyvoice, xiaozhi等
-  # 豆包 TTS 支持新版控制台 api_key（X-Api-Key，推荐）或旧版控制台 appid + access_token（二选一）
+  # 豆包 TTS 支持新版控制台 api_key（X-Api-Key，推荐；3.0 模型仅支持 api_key）或旧版控制台 appid + access_token（仅 1.0/2.0）
   doubao:
-    api_key: ""                      # 新版控制台 API Key（推荐）
-    appid: ""                        # 旧版控制台 AppID（使用 api_key 时留空）
-    access_token: ""                 # 旧版控制台 Access Token（使用 api_key 时留空）
-    model: "seed-tts-2.0-standard"
-    resource_id: ""                  # 可选，留空自动按模型映射（如 seed-tts-2.0）
-    voice: "zh_female_vv_uranus_bigtts"
-    api_url: "https://openspeech.bytedance.com/api/v3/tts/unidirectional"
+    api_key: ""                      # 新版控制台 API Key（推荐；3.0 模型必填）
+    appid: ""                        # 旧版控制台 AppID（使用 api_key 或 3.0 模型时留空）
+    access_token: ""                 # 旧版控制台 Access Token（使用 api_key 或 3.0 模型时留空）
+    model: "seed-tts-2.0-standard"   # 支持 doubao-seed-tts-3.0 / seed-tts-2.0-standard / seed-tts-2.0-expressive / seed-tts-1.1
+    resource_id: ""                  # 可选（仅 1.0/2.0 使用），留空自动按模型映射（如 seed-tts-2.0）
+    voice: "zh_female_vv_uranus_bigtts" # 3.0 示例：multi_female_tuanzi_v3_uranus_bigtts
+    api_url: "https://openspeech.bytedance.com/api/v3/tts/unidirectional" # 3.0 自动使用 https://voice.cn-beijing.volces.com/api/v3/text-to-speech/{voice_id}/streaming
   doubao_ws:
-    api_key: ""                      # 新版控制台 API Key（推荐）
-    appid: ""                        # 旧版控制台 AppID（使用 api_key 时留空）
-    access_token: ""                 # 旧版控制台 Access Token（使用 api_key 时留空）
-    model: "seed-tts-2.0-standard"
-    resource_id: ""                  # 可选，留空自动按模型映射（如 seed-tts-2.0）
-    voice: "zh_female_vv_uranus_bigtts"
-    ws_url: "wss://openspeech.bytedance.com/api/v3/tts/unidirectional/stream"
+    api_key: ""                      # 新版控制台 API Key（推荐；3.0 模型必填）
+    appid: ""                        # 旧版控制台 AppID（使用 api_key 或 3.0 模型时留空）
+    access_token: ""                 # 旧版控制台 Access Token（使用 api_key 或 3.0 模型时留空）
+    model: "seed-tts-2.0-standard"   # 支持 doubao-seed-tts-3.0 / seed-tts-2.0-standard / seed-tts-2.0-expressive / seed-tts-1.1
+    resource_id: ""                  # 可选（仅 1.0/2.0 使用），留空自动按模型映射（如 seed-tts-2.0）
+    voice: "zh_female_vv_uranus_bigtts" # 3.0 示例：multi_female_tuanzi_v3_uranus_bigtts
+    ws_url: "wss://openspeech.bytedance.com/api/v3/tts/unidirectional/stream" # 3.0 自动使用 wss://voice.cn-beijing.volces.com/api/v3/text-to-speech/{voice_id}/streaming-input
   cosyvoice:
     api_url: "https://tts.linkerai.cn/tts"  # 地址
     spk_id: "spk_id"                        # 音色

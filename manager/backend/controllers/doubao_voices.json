@@ -1,4 +1,2178 @@
 {
+  "tts_3_0": [
+    {
+      "value": "multi_female_tuanzi_v3_uranus_bigtts",
+      "label": "团子 3.0（通用场景 · 中文）"
+    },
+    {
+      "value": "multi_female_vv_v3_uranus_bigtts",
+      "label": "Vivi 3.0（中文）"
+    },
+    {
+      "value": "multi_female_xiaohe_v3_uranus_bigtts",
+      "label": "小何 3.0（中文）"
+    },
+    {
+      "value": "multi_male_m191_v3_uranus_bigtts",
+      "label": "云舟 3.0（通用场景 · 中文）"
+    },
+    {
+      "value": "multi_male_taocheng_v3_uranus_bigtts",
+      "label": "小天 3.0（通用场景 · 中文）"
+    },
+    {
+      "value": "multi_female_yingyujiaoxue_v3_uranus_bigtts",
+      "label": "Tina老师 3.0（教学场景 · 中文）"
+    },
+    {
+      "value": "multi_female_tvbnv_v3_uranus_bigtts",
+      "label": "TVB女声 3.0（视频配音 · 中文）"
+    },
+    {
+      "value": "multi_female_vv_xi_v3_uranus_bigtts",
+      "label": "Vivi_xi 3.0（中文）"
+    },
+    {
+      "value": "multi_male_dongfanghaoran_v3_uranus_bigtts",
+      "label": "东方浩然 3.0（中文）"
+    },
+    {
+      "value": "multi_male_liangsangmengzai_v3_uranus_bigtts",
+      "label": "亮嗓萌仔 3.0（视频配音 · 中文）"
+    },
+    {
+      "value": "multi_female_qinqienv_v3_uranus_bigtts",
+      "label": "亲切女声 3.0（中文）"
+    },
+    {
+      "value": "multi_female_peiqi_v3_uranus_bigtts",
+      "label": "佩奇猪 3.0（视频配音 · 中文）"
+    },
+    {
+      "value": "multi_female_qiaopinv_v3_uranus_bigtts",
+      "label": "俏皮女声 3.0（视频配音 · 中文）"
+    },
+    {
+      "value": "multi_male_aojiaobazong_v3_uranus_bigtts",
+      "label": "傲娇霸总 3.0（中文）"
+    },
+    {
+      "value": "multi_male_ruyayichen_v3_uranus_bigtts",
+      "label": "儒雅逸辰 3.0（视频配音 · 中文）"
+    },
+    {
+      "value": "multi_male_ruyaqingnian_v3_uranus_bigtts",
+      "label": "儒雅青年 3.0（中文）"
+    },
+    {
+      "value": "multi_female_xiaoxue_v3_uranus_bigtts",
+      "label": "儿童绘本 3.0（有声阅读 · 中文）"
+    },
+    {
+      "value": "multi_male_liufei2_v3_uranus_bigtts",
+      "label": "刘飞 3.0（中文）"
+    },
+    {
+      "value": "multi_male_fanjuanqingnian_v3_uranus_bigtts",
+      "label": "反卷青年 3.0（中文）"
+    },
+    {
+      "value": "multi_female_gufengshaoyu_v3_uranus_bigtts",
+      "label": "古风少御 3.0（中文）"
+    },
+    {
+      "value": "multi_male_tangseng_v3_uranus_bigtts",
+      "label": "唐僧 3.0（中文）"
+    },
+    {
+      "value": "multi_male_silang_v3_uranus_bigtts",
+      "label": "四郎 3.0（中文）"
+    },
+    {
+      "value": "multi_female_wenroucuishou_lingling_v3_uranus_bigtts",
+      "label": "外呼凌凌 3.0（客服场景 · 中文）"
+    },
+    {
+      "value": "multi_male_dayi_v3_uranus_bigtts",
+      "label": "大壹 3.0（中文）"
+    },
+    {
+      "value": "multi_male_tiancaitongsheng_v3_uranus_bigtts",
+      "label": "天才童声 3.0（中文）"
+    },
+    {
+      "value": "multi_female_nvleishen_v3_uranus_bigtts",
+      "label": "女雷神 3.0（中文）"
+    },
+    {
+      "value": "multi_male_naiqimengwa_v3_uranus_bigtts",
+      "label": "奶气萌娃 3.0（中文）"
+    },
+    {
+      "value": "multi_female_jiaochuannv_v3_uranus_bigtts",
+      "label": "娇喘女声 3.0（中文）"
+    },
+    {
+      "value": "multi_female_popo_v3_uranus_bigtts",
+      "label": "婆婆 3.0（中文）"
+    },
+    {
+      "value": "multi_female_jietingkefu_wanjun_v3_uranus_bigtts",
+      "label": "客服婉君 3.0（客服场景 · 中文）"
+    },
+    {
+      "value": "multi_female_xiaohe_taiwan_v3_uranus_bigtts",
+      "label": "小何_taiwan 3.0（陪聊 · 中文）"
+    },
+    {
+      "value": "multi_female_shaoergushi_v3_uranus_bigtts",
+      "label": "少儿故事 3.0（有声阅读 · 中文）"
+    },
+    {
+      "value": "multi_male_shaonianzixin_v3_uranus_bigtts",
+      "label": "少年梓辛/Brayan 3.0（中文）"
+    },
+    {
+      "value": "multi_male_guanggaojieshuo_v3_uranus_bigtts",
+      "label": "广告解说 3.0（中文）"
+    },
+    {
+      "value": "multi_male_zhuangzhou_v3_uranus_bigtts",
+      "label": "庄周 3.0（中文）"
+    },
+    {
+      "value": "multi_female_kailangjiejie_v3_uranus_bigtts",
+      "label": "开朗姐姐 3.0（中文）"
+    },
+    {
+      "value": "multi_male_kailangxuezhang_v3_uranus_bigtts",
+      "label": "开朗学长 3.0（中文）"
+    },
+    {
+      "value": "multi_male_kailangdidi_v3_uranus_bigtts",
+      "label": "开朗弟弟 3.0（陪聊 · 中文）"
+    },
+    {
+      "value": "multi_female_xinlingjitang_v3_uranus_bigtts",
+      "label": "心灵鸡汤 3.0（通用场景 · 中文）"
+    },
+    {
+      "value": "multi_male_kuailexiaodong_v3_uranus_bigtts",
+      "label": "快乐小东 3.0（中文）"
+    },
+    {
+      "value": "multi_male_youyoujunzi_v3_uranus_bigtts",
+      "label": "悠悠君子 3.0（通用场景 · 中文）"
+    },
+    {
+      "value": "multi_male_xuanyijieshuo_v3_uranus_bigtts",
+      "label": "悬疑解说 3.0（有声阅读 · 中文）"
+    },
+    {
+      "value": "multi_female_ganmaodianyin_v3_uranus_bigtts",
+      "label": "感冒电音姐姐 3.0（中文）"
+    },
+    {
+      "value": "multi_male_lanyinmianbao_v3_uranus_bigtts",
+      "label": "懒音绵宝 3.0（视频配音 · 中文）"
+    },
+    {
+      "value": "multi_female_sajiaoxuemei_v3_uranus_bigtts",
+      "label": "撒娇学妹 3.0（中文）"
+    },
+    {
+      "value": "multi_male_qingcang_v3_uranus_bigtts",
+      "label": "擎苍 3.0（有声阅读 · 中文）"
+    },
+    {
+      "value": "multi_female_wenjingmaomao_v3_uranus_bigtts",
+      "label": "文静毛毛 3.0（中文）"
+    },
+    {
+      "value": "multi_female_chunribu_v3_uranus_bigtts",
+      "label": "春日部姐姐 3.0（陪聊 · 中文）"
+    },
+    {
+      "value": "multi_female_kefunvsheng_v3_uranus_bigtts",
+      "label": "暖阳女声 3.0（客服场景 · 中文）"
+    },
+    {
+      "value": "multi_female_linxiao_v3_uranus_bigtts",
+      "label": "林潇 3.0（中文）"
+    },
+    {
+      "value": "multi_female_roumeinvyou_v3_uranus_bigtts",
+      "label": "柔美女友 3.0（中文）"
+    },
+    {
+      "value": "multi_female_yingtaowanzi_v3_uranus_bigtts",
+      "label": "樱桃丸子 3.0（中文）"
+    },
+    {
+      "value": "multi_female_wuzetian_v3_uranus_bigtts",
+      "label": "武则天 3.0（中文）"
+    },
+    {
+      "value": "multi_male_huolixiaoge_v3_uranus_bigtts",
+      "label": "活力小哥 3.0（中文）"
+    },
+    {
+      "value": "multi_female_huoliyingxiao_nv_v3_uranus_bigtts",
+      "label": "活力小满 3.0（客服场景 · 中文）"
+    },
+    {
+      "value": "multi_female_liuchangnv_v3_uranus_bigtts",
+      "label": "流畅女声 3.0（视频配音 · 中文）"
+    },
+    {
+      "value": "multi_male_shenyeboke_v3_uranus_bigtts",
+      "label": "深夜播客 3.0（有声阅读 · 中文）"
+    },
+    {
+      "value": "multi_female_qingxinnvsheng_v3_uranus_bigtts",
+      "label": "清新女声 3.0（中文）"
+    },
+    {
+      "value": "multi_female_qingchezizi_v3_uranus_bigtts",
+      "label": "清澈梓梓 3.0（中文）"
+    },
+    {
+      "value": "multi_male_qingshuangnanda_v3_uranus_bigtts",
+      "label": "清爽男大 3.0（中文）"
+    },
+    {
+      "value": "multi_male_yuanboxiaoshu_v3_uranus_bigtts",
+      "label": "渊博小叔 3.0（中文）"
+    },
+    {
+      "value": "multi_male_wennuanahu_v3_uranus_bigtts",
+      "label": "温暖阿虎 3.0（中文）"
+    },
+    {
+      "value": "multi_female_wenroumama_v3_uranus_bigtts",
+      "label": "温柔妈妈 3.0（中文）"
+    },
+    {
+      "value": "multi_male_wenrouxiaoge_v3_uranus_bigtts",
+      "label": "温柔小哥 3.0（中文）"
+    },
+    {
+      "value": "multi_female_wenrouxiaoya_v3_uranus_bigtts",
+      "label": "温柔小雅 3.0（通用场景 · 中文）"
+    },
+    {
+      "value": "multi_female_wenroushunv_v3_uranus_bigtts",
+      "label": "温柔淑女 3.0（通用场景 · 中文）"
+    },
+    {
+      "value": "multi_male_xionger_v3_uranus_bigtts",
+      "label": "熊二 3.0（中文）"
+    },
+    {
+      "value": "multi_female_shuangkuaisisi_v3_uranus_bigtts",
+      "label": "爽快思思 3.0（中文）"
+    },
+    {
+      "value": "multi_male_zhubajie_v3_uranus_bigtts",
+      "label": "猪八戒 3.0（中文）"
+    },
+    {
+      "value": "multi_male_sunwukong_v3_uranus_bigtts",
+      "label": "猴哥 3.0（视频配音 · 中文）"
+    },
+    {
+      "value": "multi_female_lingling_v3_uranus_bigtts",
+      "label": "玲玲姐姐 3.0（中文）"
+    },
+    {
+      "value": "multi_female_tianmeixiaoyuan_v3_uranus_bigtts",
+      "label": "甜美小源 3.0（中文）"
+    },
+    {
+      "value": "multi_female_tianmeiyueyue_v3_uranus_bigtts",
+      "label": "甜美悦悦 3.0（中文）"
+    },
+    {
+      "value": "multi_female_tianmeitaozi_v3_uranus_bigtts",
+      "label": "甜美桃子 3.0（中文）"
+    },
+    {
+      "value": "multi_female_zhishuaiyingzi_v3_uranus_bigtts",
+      "label": "直率英子 3.0（中文）"
+    },
+    {
+      "value": "multi_female_zhixingnv_v3_uranus_bigtts",
+      "label": "知性女声 3.0（通用场景 · 中文）"
+    },
+    {
+      "value": "multi_female_cancan_v3_uranus_bigtts",
+      "label": "知性灿灿 3.0（中文）"
+    },
+    {
+      "value": "multi_male_cixingjieshuonan_v3_uranus_bigtts",
+      "label": "磁性解说男声 3.0（中文）"
+    },
+    {
+      "value": "multi_female_mengyatou_v3_uranus_bigtts",
+      "label": "萌丫头 3.0（中文）"
+    },
+    {
+      "value": "multi_female_yingxiaokefu_xiaonan_v3_uranus_bigtts",
+      "label": "营销小楠 3.0（客服场景 · 中文）"
+    },
+    {
+      "value": "multi_male_jieshuoxiaoming_v3_uranus_bigtts",
+      "label": "解说小明 3.0（中文）"
+    },
+    {
+      "value": "multi_male_yizhipiannan_v3_uranus_bigtts",
+      "label": "译制片男 3.0（视频配音 · 中文）"
+    },
+    {
+      "value": "multi_female_chanmeinv_v3_uranus_bigtts",
+      "label": "谄媚女声 3.0（中文）"
+    },
+    {
+      "value": "multi_female_tiexinnvsheng_v3_uranus_bigtts",
+      "label": "贴心女声 3.0（中文）"
+    },
+    {
+      "value": "multi_female_linjianvhai_v3_uranus_bigtts",
+      "label": "邻家女孩 3.0（中文）"
+    },
+    {
+      "value": "multi_male_linjiananhai_v3_uranus_bigtts",
+      "label": "邻家男孩 3.0（中文）"
+    },
+    {
+      "value": "multi_male_yangguangqingnian_v3_uranus_bigtts",
+      "label": "阳光青年 3.0（通用场景 · 中文）"
+    },
+    {
+      "value": "multi_male_baqiqingshu_v3_uranus_bigtts",
+      "label": "霸气青叔 3.0（中文）"
+    },
+    {
+      "value": "multi_female_gujie_v3_uranus_bigtts",
+      "label": "顾姐 3.0（中文）"
+    },
+    {
+      "value": "multi_female_gaolengyujie_v3_uranus_bigtts",
+      "label": "高冷御姐 3.0（中文）"
+    },
+    {
+      "value": "multi_male_gaolengchenwen_v3_uranus_bigtts",
+      "label": "高冷沉稳 3.0（中文）"
+    },
+    {
+      "value": "multi_female_meilinvyou_v3_uranus_bigtts",
+      "label": "魅力女友 3.0（中文）"
+    },
+    {
+      "value": "multi_female_zh_sophie_v3_uranus_bigtts",
+      "label": "魅力苏菲 3.0（中文）"
+    },
+    {
+      "value": "multi_male_lubanqihao_v3_uranus_bigtts",
+      "label": "鲁班七号 3.0（中文）"
+    },
+    {
+      "value": "multi_female_jitangnv_v3_uranus_bigtts",
+      "label": "鸡汤女 3.0（中文）"
+    },
+    {
+      "value": "multi_female_jitangmei_v3_uranus_bigtts",
+      "label": "鸡汤妹妹 3.0（中文）"
+    },
+    {
+      "value": "multi_female_mizai_v3_uranus_bigtts",
+      "label": "黑猫侦探社咪仔 3.0（视频配音 · 中文）"
+    },
+    {
+      "value": "multi_female_2002083_v3_uranus_bigtts",
+      "label": "Sana 3.0（乌尔都语/巴基斯坦）"
+    },
+    {
+      "value": "multi_female_cs902_v3_uranus_bigtts",
+      "label": "Alina 3.0（俄语）"
+    },
+    {
+      "value": "multi_female_af07_v3_uranus_bigtts",
+      "label": "Amelia 3.0（俄语）"
+    },
+    {
+      "value": "multi_male_audiobookmale602_v3_uranus_bigtts",
+      "label": "Anton 3.0（俄语）"
+    },
+    {
+      "value": "multi_male_ben_v3_uranus_bigtts",
+      "label": "Ben 3.0（俄语）"
+    },
+    {
+      "value": "multi_male_m11_v3_uranus_bigtts",
+      "label": "Dmitri 3.0（俄语）"
+    },
+    {
+      "value": "multi_male_newstamer_v3_uranus_bigtts",
+      "label": "Grigori 3.0（俄语）"
+    },
+    {
+      "value": "multi_female_csirina_v3_uranus_bigtts",
+      "label": "Irina 3.0（俄语）"
+    },
+    {
+      "value": "multi_female_irinae_v3_uranus_bigtts",
+      "label": "Irinae 3.0（俄语）"
+    },
+    {
+      "value": "multi_female_sophie_v3_uranus_bigtts",
+      "label": "Ksenia 3.0（俄语）"
+    },
+    {
+      "value": "multi_female_audiobookolen_v3_uranus_bigtts",
+      "label": "Oksana 3.0（俄语）"
+    },
+    {
+      "value": "multi_male_pavel_v3_uranus_bigtts",
+      "label": "Pavel 3.0（俄语）"
+    },
+    {
+      "value": "multi_male_vlad_v3_uranus_bigtts",
+      "label": "Silas 3.0（俄语）"
+    },
+    {
+      "value": "multi_female_liveolena_v3_uranus_bigtts",
+      "label": "Svetlana 3.0（俄语）"
+    },
+    {
+      "value": "multi_male_cstamer_v3_uranus_bigtts",
+      "label": "Tamer 3.0（俄语）"
+    },
+    {
+      "value": "multi_male_vadim_v3_uranus_bigtts",
+      "label": "Vadim 3.0（俄语）"
+    },
+    {
+      "value": "multi_female_emoserafima_v3_uranus_bigtts",
+      "label": "Vera 3.0（俄语）"
+    },
+    {
+      "value": "multi_male_audiobooktamerl_v3_uranus_bigtts",
+      "label": "Yuri 3.0（俄语）"
+    },
+    {
+      "value": "multi_male_assistantsigit_v3_uranus_bigtts",
+      "label": "Adi 3.0（印尼语）"
+    },
+    {
+      "value": "multi_male_csdimas_v3_uranus_bigtts",
+      "label": "Aditya 3.0（印尼语）"
+    },
+    {
+      "value": "multi_male_emoendryo_v3_uranus_bigtts",
+      "label": "Andre 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_csannisaartij_v3_uranus_bigtts",
+      "label": "Annisa 3.0（印尼语）"
+    },
+    {
+      "value": "multi_male_ikhwan_v3_uranus_bigtts",
+      "label": "Arif 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_yet_v3_uranus_bigtts",
+      "label": "Ayu 3.0（印尼语）"
+    },
+    {
+      "value": "multi_male_vito_v3_uranus_bigtts",
+      "label": "Bayu 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_csbellatrix_v3_uranus_bigtts",
+      "label": "Bella 3.0（印尼语）"
+    },
+    {
+      "value": "multi_male_audiobookalvinr_v3_uranus_bigtts",
+      "label": "Bima 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_newscarin_v3_uranus_bigtts",
+      "label": "Cahaya 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_bv161narration_v3_uranus_bigtts",
+      "label": "Celeste 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_cesna_v3_uranus_bigtts",
+      "label": "Cesna 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_f20_v3_uranus_bigtts",
+      "label": "Chloe 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_sita_v3_uranus_bigtts",
+      "label": "Citra 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_bv161_v3_uranus_bigtts",
+      "label": "Clara 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_bv164_v3_uranus_bigtts",
+      "label": "Crew 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_rahayu_v3_uranus_bigtts",
+      "label": "Dewi 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_csdhara_v3_uranus_bigtts",
+      "label": "Dhara 3.0（印尼语）"
+    },
+    {
+      "value": "multi_male_bv164dialogue_v3_uranus_bigtts",
+      "label": "Elian 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_audiobooketta_v3_uranus_bigtts",
+      "label": "Etta 3.0（印尼语）"
+    },
+    {
+      "value": "multi_male_audiobookazrulakmal_v3_uranus_bigtts",
+      "label": "Fajar 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_newskafidah_v3_uranus_bigtts",
+      "label": "Farida 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_csfera_v3_uranus_bigtts",
+      "label": "Fera 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_audiobookanggi_v3_uranus_bigtts",
+      "label": "Gita 3.0（印尼语）"
+    },
+    {
+      "value": "multi_male_han_v3_uranus_bigtts",
+      "label": "Han 3.0（印尼语）"
+    },
+    {
+      "value": "multi_male_audiobookdimas_v3_uranus_bigtts",
+      "label": "Hendra 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_cshindun_v3_uranus_bigtts",
+      "label": "Hindun 3.0（印尼语）"
+    },
+    {
+      "value": "multi_male_bv160narration_v3_uranus_bigtts",
+      "label": "Hugo 3.0（印尼语）"
+    },
+    {
+      "value": "multi_male_ikbal_v3_uranus_bigtts",
+      "label": "Ikbal 3.0（印尼语）"
+    },
+    {
+      "value": "multi_male_edunasrullah_v3_uranus_bigtts",
+      "label": "Ilham 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_csdewy_v3_uranus_bigtts",
+      "label": "Indah 3.0（印尼语）"
+    },
+    {
+      "value": "multi_male_bv160dialogue_v3_uranus_bigtts",
+      "label": "Jude 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_keziaoktaviana_v3_uranus_bigtts",
+      "label": "Kezia 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_audiobookdivana_v3_uranus_bigtts",
+      "label": "Kirana 3.0（印尼语）"
+    },
+    {
+      "value": "multi_male_cschris_v3_uranus_bigtts",
+      "label": "Krisna 3.0（印尼语）"
+    },
+    {
+      "value": "multi_male_m08_v3_uranus_bigtts",
+      "label": "Kyle 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_audiobookaisyah_v3_uranus_bigtts",
+      "label": "Lestari 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_emohindunlia_v3_uranus_bigtts",
+      "label": "Lia 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_csagma_v3_uranus_bigtts",
+      "label": "Mega 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_audiobooksherly_v3_uranus_bigtts",
+      "label": "Melati 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_audiobookauliya_v3_uranus_bigtts",
+      "label": "Nabila 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_cesnaft_v3_uranus_bigtts",
+      "label": "Nia 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_cesnaoc_v3_uranus_bigtts",
+      "label": "Oca 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_phulia_v3_uranus_bigtts",
+      "label": "Phulia 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_prisma_v3_uranus_bigtts",
+      "label": "Prisma 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_csputrisyahfitri_v3_uranus_bigtts",
+      "label": "Putri 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_audiobooktias_v3_uranus_bigtts",
+      "label": "Ratna 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_csrini_v3_uranus_bigtts",
+      "label": "Rini 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_csrina_v3_uranus_bigtts",
+      "label": "Riris 3.0（印尼语）"
+    },
+    {
+      "value": "multi_male_putra_v3_uranus_bigtts",
+      "label": "Rizky 3.0（印尼语）"
+    },
+    {
+      "value": "multi_male_bv160_v3_uranus_bigtts",
+      "label": "Rocco 3.0（印尼语）"
+    },
+    {
+      "value": "multi_male_bv164narration_v3_uranus_bigtts",
+      "label": "Ronan 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_csrosida_v3_uranus_bigtts",
+      "label": "Rosida 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_audiobooksabila_v3_uranus_bigtts",
+      "label": "Sabila 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_cssafina_v3_uranus_bigtts",
+      "label": "Safina 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_cscitra_v3_uranus_bigtts",
+      "label": "Sari 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_csshabrina_v3_uranus_bigtts",
+      "label": "Shabrina 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_csshindy_v3_uranus_bigtts",
+      "label": "Shindy 3.0（印尼语）"
+    },
+    {
+      "value": "multi_male_cssigit_v3_uranus_bigtts",
+      "label": "Sigit 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_audiobooksiti_v3_uranus_bigtts",
+      "label": "Siti 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_audiobooknurulhasanah_v3_uranus_bigtts",
+      "label": "Sri 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_audiobookstefanis_v3_uranus_bigtts",
+      "label": "Stefani 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_bv161dialogue_v3_uranus_bigtts",
+      "label": "Sylvia 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_cstita_v3_uranus_bigtts",
+      "label": "Tita 3.0（印尼语）"
+    },
+    {
+      "value": "multi_male_csrohman_v3_uranus_bigtts",
+      "label": "Umar 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_csvina_v3_uranus_bigtts",
+      "label": "Vina 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_csvioannisa_v3_uranus_bigtts",
+      "label": "Vio 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_audiobookwahyu_v3_uranus_bigtts",
+      "label": "Wahyu 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_triwahyuni_v3_uranus_bigtts",
+      "label": "Wahyuni 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_newsyet_v3_uranus_bigtts",
+      "label": "Wulan 3.0（印尼语）"
+    },
+    {
+      "value": "multi_male_audiobookferrysanjaya_v3_uranus_bigtts",
+      "label": "Yudi 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_newsyuli_v3_uranus_bigtts",
+      "label": "Yuli 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_csyet_v3_uranus_bigtts",
+      "label": "Yuni 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_cszozane_v3_uranus_bigtts",
+      "label": "Zahra 3.0（印尼语）"
+    },
+    {
+      "value": "multi_female_2001522_v3_uranus_bigtts",
+      "label": "Hetal 3.0（古吉拉特语/印度）"
+    },
+    {
+      "value": "multi_female_1000953_v3_uranus_bigtts",
+      "label": "Meera 3.0（古吉拉特语/印度）"
+    },
+    {
+      "value": "multi_female_sichuandialectfemalevoicedb_3_v3_uranus_bigtts",
+      "label": "安逸川妹 3.0（趣味口音 · 四川话）"
+    },
+    {
+      "value": "multi_male_yilmaz_v3_uranus_bigtts",
+      "label": "Yilmaz 3.0（土耳其语）"
+    },
+    {
+      "value": "multi_female_eduannie_v3_uranus_bigtts",
+      "label": "Anke 3.0（德语）"
+    },
+    {
+      "value": "multi_female_annie_v3_uranus_bigtts",
+      "label": "Annie 3.0（德语）"
+    },
+    {
+      "value": "multi_female_emosammy_v3_uranus_bigtts",
+      "label": "Ingrid 3.0（德语）"
+    },
+    {
+      "value": "multi_female_audiobookjessica_v3_uranus_bigtts",
+      "label": "Jessica 3.0（德语）"
+    },
+    {
+      "value": "multi_female_audiobooksammy_v3_uranus_bigtts",
+      "label": "Sammy 3.0（德语）"
+    },
+    {
+      "value": "multi_female_bv081_v3_uranus_bigtts",
+      "label": "Stella 3.0（德语）"
+    },
+    {
+      "value": "multi_male_sven_v3_uranus_bigtts",
+      "label": "Sven 3.0（德语）"
+    },
+    {
+      "value": "multi_male_enzo_v3_uranus_bigtts",
+      "label": "Enzo 3.0（意大利语）"
+    },
+    {
+      "value": "multi_male_enzoaudiobook_v3_uranus_bigtts",
+      "label": "Lorenzo 3.0（意大利语）"
+    },
+    {
+      "value": "multi_male_luca_v3_uranus_bigtts",
+      "label": "Luca 3.0（意大利语）"
+    },
+    {
+      "value": "multi_male_audiobook103_v3_uranus_bigtts",
+      "label": "Matteo 3.0（意大利语）"
+    },
+    {
+      "value": "multi_female_3012214_v3_uranus_bigtts",
+      "label": "Amani 3.0（斯瓦希里语/肯尼亚）"
+    },
+    {
+      "value": "multi_female_1000733_v3_uranus_bigtts",
+      "label": "Neema 3.0（斯瓦希里语/肯尼亚）"
+    },
+    {
+      "value": "multi_female_1000137_v3_uranus_bigtts",
+      "label": "Zawadi 3.0（斯瓦希里语/肯尼亚）"
+    },
+    {
+      "value": "multi_female_2003758_v3_uranus_bigtts",
+      "label": "Zuri 3.0（斯瓦希里语/肯尼亚）"
+    },
+    {
+      "value": "multi_female_freetalkjunko_v3_uranus_bigtts",
+      "label": "Ami 3.0（日语）"
+    },
+    {
+      "value": "multi_female_bv521_v3_uranus_bigtts",
+      "label": "Aoi 3.0（日语）"
+    },
+    {
+      "value": "multi_female_eduayum_v3_uranus_bigtts",
+      "label": "Ayumi 3.0（日语）"
+    },
+    {
+      "value": "multi_female_bv024_v3_uranus_bigtts",
+      "label": "Bonnie 3.0（日语）"
+    },
+    {
+      "value": "multi_female_emokeikotaga_v3_uranus_bigtts",
+      "label": "Chiaki 3.0（日语）"
+    },
+    {
+      "value": "multi_female_assistanteriko_v3_uranus_bigtts",
+      "label": "Emi 3.0（日语）"
+    },
+    {
+      "value": "multi_female_asmrerikoh_v3_uranus_bigtts",
+      "label": "Erikoh 3.0（日语）"
+    },
+    {
+      "value": "multi_female_bv522_v3_uranus_bigtts",
+      "label": "Hana 3.0（日语）"
+    },
+    {
+      "value": "multi_female_audiobookhayami_v3_uranus_bigtts",
+      "label": "Haruka 3.0（日语）"
+    },
+    {
+      "value": "multi_female_freetalkreni_v3_uranus_bigtts",
+      "label": "Hinata 3.0（日语）"
+    },
+    {
+      "value": "multi_male_m1_v3_uranus_bigtts",
+      "label": "Hiro 3.0（日语）"
+    },
+    {
+      "value": "multi_male_emoyus_v3_uranus_bigtts",
+      "label": "Kaito 3.0（日语）"
+    },
+    {
+      "value": "multi_female_emomaika_v3_uranus_bigtts",
+      "label": "Kanon 3.0（日语）"
+    },
+    {
+      "value": "multi_female_eduerik_v3_uranus_bigtts",
+      "label": "Kaori 3.0（日语）"
+    },
+    {
+      "value": "multi_female_adkeikotagawa_v3_uranus_bigtts",
+      "label": "Keikotagawa 3.0（日语）"
+    },
+    {
+      "value": "multi_male_kazuki_v3_uranus_bigtts",
+      "label": "Keita 3.0（日语）"
+    },
+    {
+      "value": "multi_male_bv524_v3_uranus_bigtts",
+      "label": "Ken 3.0（日语）"
+    },
+    {
+      "value": "multi_male_yusukec_v3_uranus_bigtts",
+      "label": "Kenta 3.0（日语）"
+    },
+    {
+      "value": "multi_female_bv523_v3_uranus_bigtts",
+      "label": "Lily 3.0（日语）"
+    },
+    {
+      "value": "multi_male_maeda_v3_uranus_bigtts",
+      "label": "Maeda 3.0（日语）"
+    },
+    {
+      "value": "multi_female_admaika_v3_uranus_bigtts",
+      "label": "Maika 3.0（日语）"
+    },
+    {
+      "value": "multi_female_assistantmaika_v3_uranus_bigtts",
+      "label": "Mana 3.0（日语）"
+    },
+    {
+      "value": "multi_female_edumaika_v3_uranus_bigtts",
+      "label": "Mayu 3.0（日语）"
+    },
+    {
+      "value": "multi_female_livemaika_v3_uranus_bigtts",
+      "label": "Mei 3.0（日语）"
+    },
+    {
+      "value": "multi_female_newsreni_v3_uranus_bigtts",
+      "label": "Miharu 3.0（日语）"
+    },
+    {
+      "value": "multi_female_minimi_v3_uranus_bigtts",
+      "label": "Minimi 3.0（日语）"
+    },
+    {
+      "value": "multi_female_emokokusapitchup_v3_uranus_bigtts",
+      "label": "Moe 3.0（日语）"
+    },
+    {
+      "value": "multi_female_emokokusa_v3_uranus_bigtts",
+      "label": "Nana 3.0（日语）"
+    },
+    {
+      "value": "multi_female_livereni_v3_uranus_bigtts",
+      "label": "Nanami 3.0（日语）"
+    },
+    {
+      "value": "multi_male_nanase_v3_uranus_bigtts",
+      "label": "Nanase 3.0（日语）"
+    },
+    {
+      "value": "multi_female_audiobooknanrii_v3_uranus_bigtts",
+      "label": "Nanri 3.0（日语）"
+    },
+    {
+      "value": "multi_female_mac_v3_uranus_bigtts",
+      "label": "Nao 3.0（日语）"
+    },
+    {
+      "value": "multi_female_edureni_v3_uranus_bigtts",
+      "label": "Natsuki 3.0（日语）"
+    },
+    {
+      "value": "multi_male_oka_v3_uranus_bigtts",
+      "label": "Oka 3.0（日语）"
+    },
+    {
+      "value": "multi_female_bv520_v3_uranus_bigtts",
+      "label": "Poppy 3.0（日语）"
+    },
+    {
+      "value": "multi_female_newsmack_v3_uranus_bigtts",
+      "label": "Reiko 3.0（日语）"
+    },
+    {
+      "value": "multi_female_emoeriko_v3_uranus_bigtts",
+      "label": "Rina 3.0（日语）"
+    },
+    {
+      "value": "multi_male_emoryanyutarooka_v3_uranus_bigtts",
+      "label": "Ryota 3.0（日语）"
+    },
+    {
+      "value": "multi_female_aderikoh_v3_uranus_bigtts",
+      "label": "Saki 3.0（日语）"
+    },
+    {
+      "value": "multi_female_freetalkerikoh_v3_uranus_bigtts",
+      "label": "Sakura 3.0（日语）"
+    },
+    {
+      "value": "multi_female_shirou_v3_uranus_bigtts",
+      "label": "Shirou 3.0（日语）"
+    },
+    {
+      "value": "multi_male_cskaz_v3_uranus_bigtts",
+      "label": "Shota 3.0（日语）"
+    },
+    {
+      "value": "multi_male_yusu_v3_uranus_bigtts",
+      "label": "Takumi 3.0（日语）"
+    },
+    {
+      "value": "multi_female_liveryanyutarooka_v3_uranus_bigtts",
+      "label": "Tomomi 3.0（日语）"
+    },
+    {
+      "value": "multi_male_emoyusuk_v3_uranus_bigtts",
+      "label": "Yosuke 3.0（日语）"
+    },
+    {
+      "value": "multi_female_emoreni_v3_uranus_bigtts",
+      "label": "Yuka 3.0（日语）"
+    },
+    {
+      "value": "multi_female_newserikoh_v3_uranus_bigtts",
+      "label": "Yuko 3.0（日语）"
+    },
+    {
+      "value": "multi_male_yusuke_v3_uranus_bigtts",
+      "label": "Yusuke 3.0（日语）"
+    },
+    {
+      "value": "multi_male_emokaz_v3_uranus_bigtts",
+      "label": "Yuto 3.0（日语）"
+    },
+    {
+      "value": "multi_female_henandialectfemalevoicedb_1_v3_uranus_bigtts",
+      "label": "豫州小妮 3.0（趣味口音 · 河南话）"
+    },
+    {
+      "value": "multi_male_nicolas_v3_uranus_bigtts",
+      "label": "Antoine 3.0（法语）"
+    },
+    {
+      "value": "multi_female_fr_f47_v3_uranus_bigtts",
+      "label": "Camille 3.0（法语）"
+    },
+    {
+      "value": "multi_male_newschrist_v3_uranus_bigtts",
+      "label": "Cedric 3.0（法语）"
+    },
+    {
+      "value": "multi_female_segolene_v3_uranus_bigtts",
+      "label": "Elodie 3.0（法语）"
+    },
+    {
+      "value": "multi_male_audiobookadeline_v3_uranus_bigtts",
+      "label": "Julien 3.0（法语）"
+    },
+    {
+      "value": "multi_male_fr_audiobookchristo_v3_uranus_bigtts",
+      "label": "Laurent 3.0（法语）"
+    },
+    {
+      "value": "multi_male_tris_v3_uranus_bigtts",
+      "label": "Mathieu 3.0（法语）"
+    },
+    {
+      "value": "multi_male_fr_m29_v3_uranus_bigtts",
+      "label": "Maurice 3.0（法语）"
+    },
+    {
+      "value": "multi_male_christophe_v3_uranus_bigtts",
+      "label": "Remi 3.0（法语）"
+    },
+    {
+      "value": "multi_female_fr_bv078_v3_uranus_bigtts",
+      "label": "Simone 3.0（法语）"
+    },
+    {
+      "value": "multi_male_usseau_v3_uranus_bigtts",
+      "label": "Usseau 3.0（法语）"
+    },
+    {
+      "value": "multi_female_2001057_v3_uranus_bigtts",
+      "label": "Ananya 3.0（泰卢固语/印度）"
+    },
+    {
+      "value": "multi_female_1000233_v3_uranus_bigtts",
+      "label": "Kiran 3.0（泰卢固语/印度）"
+    },
+    {
+      "value": "multi_male_angpao_v3_uranus_bigtts",
+      "label": "Angpao 3.0（泰语）"
+    },
+    {
+      "value": "multi_female_cake_v3_uranus_bigtts",
+      "label": "Cake 3.0（泰语）"
+    },
+    {
+      "value": "multi_male_thanakorn_v3_uranus_bigtts",
+      "label": "Chatri 3.0（泰语）"
+    },
+    {
+      "value": "multi_female_csbusaba_v3_uranus_bigtts",
+      "label": "Csbusaba 3.0（泰语）"
+    },
+    {
+      "value": "multi_female_audiobookpraew_v3_uranus_bigtts",
+      "label": "Duang 3.0（泰语）"
+    },
+    {
+      "value": "multi_female_elle_v3_uranus_bigtts",
+      "label": "Elle 3.0（泰语）"
+    },
+    {
+      "value": "multi_female_bv568_fear_v3_uranus_bigtts",
+      "label": "Iris 3.0（泰语）"
+    },
+    {
+      "value": "multi_female_audiobookchannap_v3_uranus_bigtts",
+      "label": "Kanya 3.0（泰语）"
+    },
+    {
+      "value": "multi_female_bv568_sad_v3_uranus_bigtts",
+      "label": "Lydia 3.0（泰语）"
+    },
+    {
+      "value": "multi_female_bv568_neutral_v3_uranus_bigtts",
+      "label": "Mildred 3.0（泰语）"
+    },
+    {
+      "value": "multi_female_misa_v3_uranus_bigtts",
+      "label": "Misa 3.0（泰语）"
+    },
+    {
+      "value": "multi_male_natcha_v3_uranus_bigtts",
+      "label": "Natcha 3.0（泰语）"
+    },
+    {
+      "value": "multi_male_nopparat_v3_uranus_bigtts",
+      "label": "Nopparat 3.0（泰语）"
+    },
+    {
+      "value": "multi_male_paran_v3_uranus_bigtts",
+      "label": "Paran 3.0（泰语）"
+    },
+    {
+      "value": "multi_female_bv568_suprise_v3_uranus_bigtts",
+      "label": "Phoebe 3.0（泰语）"
+    },
+    {
+      "value": "multi_female_assistantchannap_v3_uranus_bigtts",
+      "label": "Pim 3.0（泰语）"
+    },
+    {
+      "value": "multi_female_tess_v3_uranus_bigtts",
+      "label": "Tess 3.0（泰语）"
+    },
+    {
+      "value": "multi_female_bv568_hate_v3_uranus_bigtts",
+      "label": "Valentina 3.0（泰语）"
+    },
+    {
+      "value": "multi_female_bv568_angry_v3_uranus_bigtts",
+      "label": "Valeria 3.0（泰语）"
+    },
+    {
+      "value": "multi_female_bv568_happy_v3_uranus_bigtts",
+      "label": "Zara 3.0（泰语）"
+    },
+    {
+      "value": "multi_female_cantonesefemalevoicedb_4_v3_uranus_bigtts",
+      "label": "粤语小洁 3.0（趣味口音 · 粤语/香港）"
+    },
+    {
+      "value": "multi_male_cantonesemalevoicedb_3_v3_uranus_bigtts",
+      "label": "粤语小滨 3.0（趣味口音 · 粤语/香港）"
+    },
+    {
+      "value": "multi_male_bruce_v3_uranus_bigtts",
+      "label": "Adrian 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_alberto_v3_uranus_bigtts",
+      "label": "Alberto 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_alex_v3_uranus_bigtts",
+      "label": "Alex 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_csandycross_v3_uranus_bigtts",
+      "label": "Alfie 3.0（英语/英式）"
+    },
+    {
+      "value": "multi_male_father-christmas_v3_uranus_bigtts",
+      "label": "Alfred 3.0（英语/英式）"
+    },
+    {
+      "value": "multi_female_tina_v3_uranus_bigtts",
+      "label": "Alice 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_jamaukaudiobook_v3_uranus_bigtts",
+      "label": "Alistair 3.0（英语/英式）"
+    },
+    {
+      "value": "multi_female_allison_v3_uranus_bigtts",
+      "label": "Allison 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_andyukaudiobook_v3_uranus_bigtts",
+      "label": "Barnaby 3.0（英语/英式）"
+    },
+    {
+      "value": "multi_male_hades_v3_uranus_bigtts",
+      "label": "Beau 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_bill_jones_corey_v3_uranus_bigtts",
+      "label": "Bill 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_female_nadia_v3_uranus_bigtts",
+      "label": "Blair 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_jidongchuanjiaoshi_v3_uranus_bigtts",
+      "label": "Blaze 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_cowboy-bob_v3_uranus_bigtts",
+      "label": "Bob 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_brad_pitt_p1_v3_uranus_bigtts",
+      "label": "Brad_Pitt 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_female_brittney_v3_uranus_bigtts",
+      "label": "Brittney 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_csben_v3_uranus_bigtts",
+      "label": "Callum 3.0（英语/英式）"
+    },
+    {
+      "value": "multi_female_authoritative-british_v3_uranus_bigtts",
+      "label": "Charlotte 3.0（英语/英式）"
+    },
+    {
+      "value": "multi_male_michael-mouse_v3_uranus_bigtts",
+      "label": "Chip 3.0（趣味口音 · 英语/美式）"
+    },
+    {
+      "value": "multi_male_valentino_corey_v3_uranus_bigtts",
+      "label": "Clark 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_adnick_v3_uranus_bigtts",
+      "label": "Colin 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_female_dacey_v3_uranus_bigtts",
+      "label": "Dacey 3.0（陪聊,外语音色,美式英语 · 英语/美式）"
+    },
+    {
+      "value": "multi_female_daniadenise_v3_uranus_bigtts",
+      "label": "Daphne 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_david_v3_uranus_bigtts",
+      "label": "David 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_audiobookjeremy_v3_uranus_bigtts",
+      "label": "Dean 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_ryanukaudiobook_v3_uranus_bigtts",
+      "label": "Declan 3.0（英语/英式）"
+    },
+    {
+      "value": "multi_male_audiobook207_v3_uranus_bigtts",
+      "label": "Desmond 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_female_doris_v3_uranus_bigtts",
+      "label": "Doris 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_yangguangjieshuonan_v3_uranus_bigtts",
+      "label": "Dylan 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_female_pleasant-female_v3_uranus_bigtts",
+      "label": "Elaine 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_assistantrobertclinton_v3_uranus_bigtts",
+      "label": "Elliot 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_female_stokieukaudiobook_v3_uranus_bigtts",
+      "label": "Elspeth 3.0（英语/英式）"
+    },
+    {
+      "value": "multi_male_fernando-martinez_v3_uranus_bigtts",
+      "label": "Felix 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_adjeremy_v3_uranus_bigtts",
+      "label": "Gavin 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_godfather_v3_uranus_bigtts",
+      "label": "Godfather 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_gollum_v3_uranus_bigtts",
+      "label": "Gollum 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_female_lisaamused_v3_uranus_bigtts",
+      "label": "Grace 3.0（陪聊,外语音色,美式英语 · 英语/美式）"
+    },
+    {
+      "value": "multi_male_audiobooknickpitchup_v3_uranus_bigtts",
+      "label": "Grant 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_michael_v3_uranus_bigtts",
+      "label": "Hank 3.0（教学场景 · 英语/美式）"
+    },
+    {
+      "value": "multi_female_authoritative_britishukaudiobook_v3_uranus_bigtts",
+      "label": "Harriet 3.0（英语/英式）"
+    },
+    {
+      "value": "multi_male_evil-guy-oxley_v3_uranus_bigtts",
+      "label": "Harrison 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_female_hayley_v3_uranus_bigtts",
+      "label": "Hayley 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_female_female_tutor_ms-jenny_v3_uranus_bigtts",
+      "label": "Holly 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_female_assistantcharlottepallas_v3_uranus_bigtts",
+      "label": "Imogen 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_female_lana_del_rey_parky_s_p1_v3_uranus_bigtts",
+      "label": "Ivy 3.0（客服场景 · 英语/美式）"
+    },
+    {
+      "value": "multi_male_jama_v3_uranus_bigtts",
+      "label": "Jama 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_jamie_v3_uranus_bigtts",
+      "label": "Jamie 3.0（通用场景 · 英语/美式）"
+    },
+    {
+      "value": "multi_female_jane_v3_uranus_bigtts",
+      "label": "Jane 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_excited-male-voice_v3_uranus_bigtts",
+      "label": "Jasper 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_female_jenny_v3_uranus_bigtts",
+      "label": "Jenny 3.0（客服场景 · 英语/美式）"
+    },
+    {
+      "value": "multi_male_jimmy_v3_uranus_bigtts",
+      "label": "Jimmy 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_female_joanne_v3_uranus_bigtts",
+      "label": "Joanne 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_cowboy_john_b_v3_uranus_bigtts",
+      "label": "John 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_joker_v3_uranus_bigtts",
+      "label": "Joker 3.0（趣味口音 · 英语/美式）"
+    },
+    {
+      "value": "multi_male_bill-jones_v3_uranus_bigtts",
+      "label": "Jones 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_josh_v3_uranus_bigtts",
+      "label": "Josh 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_josh_coery_v3_uranus_bigtts",
+      "label": "Josiah 3.0（教学场景 · 英语/美式）"
+    },
+    {
+      "value": "multi_male_diyuwenrounan_v3_uranus_bigtts",
+      "label": "Julian 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_female_kate_v3_uranus_bigtts",
+      "label": "Kate 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_female_xinwenjieshuonv_v3_uranus_bigtts",
+      "label": "Kayla 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_kevin_v3_uranus_bigtts",
+      "label": "Kevin 3.0（教学场景 · 英语/美式）"
+    },
+    {
+      "value": "multi_male_knightley_v3_uranus_bigtts",
+      "label": "Knightley 3.0（英语/英式）"
+    },
+    {
+      "value": "multi_male_chandler_p1_v3_uranus_bigtts",
+      "label": "Leo 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_m208_v3_uranus_bigtts",
+      "label": "Levi 3.0（有声阅读 · 英语/美式）"
+    },
+    {
+      "value": "multi_female_lisa_v3_uranus_bigtts",
+      "label": "Lisa 3.0（陪聊,外语音色,美式英语 · 英语/美式）"
+    },
+    {
+      "value": "multi_female_lana_del_rey_kelley_d_p1_v3_uranus_bigtts",
+      "label": "Lynn 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_marcus_v3_uranus_bigtts",
+      "label": "Marcus 3.0（有声阅读 · 英语/美式）"
+    },
+    {
+      "value": "multi_female_authoritative-informative_v3_uranus_bigtts",
+      "label": "Margaret 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_livesteve_v3_uranus_bigtts",
+      "label": "Mason 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_female_wenrouzhishijieshuonv_v3_uranus_bigtts",
+      "label": "Megan 3.0（客服场景 · 英语/美式）"
+    },
+    {
+      "value": "multi_female_mel_v3_uranus_bigtts",
+      "label": "Mel 3.0（教学场景 · 英语/美式）"
+    },
+    {
+      "value": "multi_male_michael_kevin_v3_uranus_bigtts",
+      "label": "Michael_Kevin 3.0（教学场景 · 英语/美式）"
+    },
+    {
+      "value": "multi_male_emompho_v3_uranus_bigtts",
+      "label": "Mpho 3.0（陪聊 · 英语/美式）"
+    },
+    {
+      "value": "multi_female_myra_v3_uranus_bigtts",
+      "label": "Myra 3.0（教学场景 · 英语/美式）"
+    },
+    {
+      "value": "multi_female_emosarah_v3_uranus_bigtts",
+      "label": "Naomi 3.0（陪聊 · 英语/美式）"
+    },
+    {
+      "value": "multi_female_natasha_v3_uranus_bigtts",
+      "label": "Natasha 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_newsrobertclinton_v3_uranus_bigtts",
+      "label": "Nigel 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_female_wens_v3_uranus_bigtts",
+      "label": "Nora 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_deep-voice_v3_uranus_bigtts",
+      "label": "Orion 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_mpho_v3_uranus_bigtts",
+      "label": "Owen 3.0（有声阅读 · 英语/美式）"
+    },
+    {
+      "value": "multi_male_audiobooknick_v3_uranus_bigtts",
+      "label": "Peter 3.0（有声阅读 · 英语/美式）"
+    },
+    {
+      "value": "multi_female_rachel_p1_v3_uranus_bigtts",
+      "label": "Rachel 3.0（趣味口音 · 英语/美式）"
+    },
+    {
+      "value": "multi_male_edureagan_v3_uranus_bigtts",
+      "label": "Reagan 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_audiobookakellostone_v3_uranus_bigtts",
+      "label": "Roman 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_ronald_v3_uranus_bigtts",
+      "label": "Ronald 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_motivational-coach_v3_uranus_bigtts",
+      "label": "Rory 3.0（趣味口音 · 英语/美式）"
+    },
+    {
+      "value": "multi_male_adam-imitation_v3_uranus_bigtts",
+      "label": "Rowan 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_eduwayne_v3_uranus_bigtts",
+      "label": "Rupert 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_russell_v3_uranus_bigtts",
+      "label": "Russell 3.0（英语/英式）"
+    },
+    {
+      "value": "multi_male_ryan_v3_uranus_bigtts",
+      "label": "Ryan 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_female_sarah_v3_uranus_bigtts",
+      "label": "Sarah 3.0（客服场景 · 英语/美式）"
+    },
+    {
+      "value": "multi_female_scarlet_p1_v3_uranus_bigtts",
+      "label": "Scarlet 3.0（客服场景 · 英语/美式）"
+    },
+    {
+      "value": "multi_female_livejadereese_v3_uranus_bigtts",
+      "label": "Selina 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_female_shannon_v3_uranus_bigtts",
+      "label": "Shannon 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_female_sharron_v3_uranus_bigtts",
+      "label": "Sharron 3.0（趣味口音 · 英语/美式）"
+    },
+    {
+      "value": "multi_male_simba_p1_v3_uranus_bigtts",
+      "label": "Simba 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_audiobookchristo_v3_uranus_bigtts",
+      "label": "Simon 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_female_skye_v3_uranus_bigtts",
+      "label": "Skye 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_audiobookrobertm_v3_uranus_bigtts",
+      "label": "Spencer 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_female_stokie_v3_uranus_bigtts",
+      "label": "Stokie 3.0（陪聊,外语音色,英式英语 · 英语/英式）"
+    },
+    {
+      "value": "multi_female_myra_cmb_v3_uranus_bigtts",
+      "label": "Sunny 3.0（教学场景 · 英语/美式）"
+    },
+    {
+      "value": "multi_male_glen_v3_uranus_bigtts",
+      "label": "Theo 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_tim_v3_uranus_bigtts",
+      "label": "Tim 3.0（陪聊,外语音色,美式英语 · 英语/美式）"
+    },
+    {
+      "value": "multi_male_benukaudiobook_v3_uranus_bigtts",
+      "label": "Tobias 3.0（有声阅读 · 英语/英式）"
+    },
+    {
+      "value": "multi_male_tom_hiddleston_p1_v3_uranus_bigtts",
+      "label": "Tom 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_valentino_v3_uranus_bigtts",
+      "label": "Valentino 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_audiobookwayne_v3_uranus_bigtts",
+      "label": "Wayne 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_male_hen_v3_uranus_bigtts",
+      "label": "Wesley 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_female_zendaya_p1_v3_uranus_bigtts",
+      "label": "Zendaya 3.0（教学场景 · 英语/美式）"
+    },
+    {
+      "value": "multi_female_brittney_pimintel_v3_uranus_bigtts",
+      "label": "Zoe 3.0（英语/美式）"
+    },
+    {
+      "value": "multi_female_annika_v3_uranus_bigtts",
+      "label": "Annika 3.0（菲律宾语）"
+    },
+    {
+      "value": "multi_male_ed_v3_uranus_bigtts",
+      "label": "Ed 3.0（菲律宾语）"
+    },
+    {
+      "value": "multi_female_hervie_v3_uranus_bigtts",
+      "label": "Hervie 3.0（菲律宾语）"
+    },
+    {
+      "value": "multi_female_csjeamafely_v3_uranus_bigtts",
+      "label": "Jeamafely 3.0（菲律宾语）"
+    },
+    {
+      "value": "multi_male_jonathan_palad_v3_uranus_bigtts",
+      "label": "Jonathan 3.0（菲律宾语）"
+    },
+    {
+      "value": "multi_female_ana_v3_uranus_bigtts",
+      "label": "Ana 3.0（葡萄牙语（巴西）/巴西）"
+    },
+    {
+      "value": "multi_male_bv531_v3_uranus_bigtts",
+      "label": "Arthur 3.0（葡萄牙语（巴西）/巴西）"
+    },
+    {
+      "value": "multi_female_mich_v3_uranus_bigtts",
+      "label": "Bruna 3.0（葡萄牙语（巴西））"
+    },
+    {
+      "value": "multi_female_maria_v3_uranus_bigtts",
+      "label": "Camila 3.0（葡萄牙语（巴西）/巴西）"
+    },
+    {
+      "value": "multi_female_bv173_v3_uranus_bigtts",
+      "label": "Diana 3.0（葡萄牙语（巴西）/巴西）"
+    },
+    {
+      "value": "multi_female_bv173dialogue_v3_uranus_bigtts",
+      "label": "Elena 3.0（葡萄牙语（巴西）/巴西）"
+    },
+    {
+      "value": "multi_female_bv173narrator_v3_uranus_bigtts",
+      "label": "Emma 3.0（葡萄牙语（巴西）/巴西）"
+    },
+    {
+      "value": "multi_female_bv173emotion_v3_uranus_bigtts",
+      "label": "Lola 3.0（葡萄牙语（巴西）/巴西）"
+    },
+    {
+      "value": "multi_female_mari_v3_uranus_bigtts",
+      "label": "Mari 3.0（葡萄牙语（巴西）/巴西）"
+    },
+    {
+      "value": "multi_male_bv172narrator_v3_uranus_bigtts",
+      "label": "Miles 3.0（葡萄牙语（巴西）/巴西）"
+    },
+    {
+      "value": "multi_male_rael_v3_uranus_bigtts",
+      "label": "Rael 3.0（葡萄牙语（巴西）/巴西）"
+    },
+    {
+      "value": "multi_male_eduardo-s_v3_uranus_bigtts",
+      "label": "Rafael 3.0（葡萄牙语（巴西））"
+    },
+    {
+      "value": "multi_male_bv172_v3_uranus_bigtts",
+      "label": "Sam 3.0（葡萄牙语（巴西）/巴西）"
+    },
+    {
+      "value": "multi_female_bv530_v3_uranus_bigtts",
+      "label": "Sofia 3.0（葡萄牙语（巴西）/巴西）"
+    },
+    {
+      "value": "multi_male_audiobookbrazilianportuguesemalevoice_v3_uranus_bigtts",
+      "label": "Thiago 3.0（葡萄牙语（巴西））"
+    },
+    {
+      "value": "multi_male_martins_v3_uranus_bigtts",
+      "label": "Toby 3.0（葡萄牙语（巴西）/巴西）"
+    },
+    {
+      "value": "multi_male_bv172emotion_v3_uranus_bigtts",
+      "label": "Vincent 3.0（葡萄牙语（巴西）/巴西）"
+    },
+    {
+      "value": "multi_male_bv172dialogue_v3_uranus_bigtts",
+      "label": "Walter 3.0（葡萄牙语（巴西）/巴西）"
+    },
+    {
+      "value": "multi_male_cs37_v3_uranus_bigtts",
+      "label": "Cesar 3.0（西班牙语（墨西哥）/墨西哥）"
+    },
+    {
+      "value": "multi_female_cstania_v3_uranus_bigtts",
+      "label": "Cstania 3.0（西班牙语（墨西哥）/墨西哥）"
+    },
+    {
+      "value": "multi_male_ht_mx_m012_v3_uranus_bigtts",
+      "label": "Derek 3.0（西班牙语（墨西哥）/墨西哥）"
+    },
+    {
+      "value": "multi_male_bv165dialogue_v3_uranus_bigtts",
+      "label": "Diego 3.0（西班牙语（墨西哥）/墨西哥）"
+    },
+    {
+      "value": "multi_male_felipe_v3_uranus_bigtts",
+      "label": "Felipe 3.0（西班牙语（墨西哥）/墨西哥）"
+    },
+    {
+      "value": "multi_female_bv166narrator_v3_uranus_bigtts",
+      "label": "Freya 3.0（西班牙语（墨西哥）/墨西哥）"
+    },
+    {
+      "value": "multi_female_gomez_v3_uranus_bigtts",
+      "label": "Gomez 3.0（西班牙语（墨西哥）/墨西哥）"
+    },
+    {
+      "value": "multi_male_csmale301_v3_uranus_bigtts",
+      "label": "Gustavo 3.0（西班牙语（墨西哥）/墨西哥）"
+    },
+    {
+      "value": "multi_female_bv065_v3_uranus_bigtts",
+      "label": "Irene 3.0（西班牙语（墨西哥）/墨西哥）"
+    },
+    {
+      "value": "multi_female_educationalinstitution4_v3_uranus_bigtts",
+      "label": "Itzel 3.0（西班牙语（墨西哥）/墨西哥）"
+    },
+    {
+      "value": "multi_male_cs1264_v3_uranus_bigtts",
+      "label": "Joaquin 3.0（西班牙语（墨西哥）/墨西哥）"
+    },
+    {
+      "value": "multi_female_audiobookkaren_v3_uranus_bigtts",
+      "label": "Karen 3.0（西班牙语（墨西哥）/墨西哥）"
+    },
+    {
+      "value": "multi_female_audiobookkimberly_v3_uranus_bigtts",
+      "label": "Kimberly 3.0（西班牙语（墨西哥）/墨西哥）"
+    },
+    {
+      "value": "multi_male_leon_v3_uranus_bigtts",
+      "label": "Leon 3.0（西班牙语（墨西哥）/墨西哥）"
+    },
+    {
+      "value": "multi_female_leslie_v3_uranus_bigtts",
+      "label": "Leslie 3.0（西班牙语（墨西哥）/墨西哥）"
+    },
+    {
+      "value": "multi_female_bv166dialogue_v3_uranus_bigtts",
+      "label": "Lucy 3.0（西班牙语（墨西哥）/墨西哥）"
+    },
+    {
+      "value": "multi_male_marcelo_v3_uranus_bigtts",
+      "label": "Marcelo 3.0（西班牙语（墨西哥）/墨西哥）"
+    },
+    {
+      "value": "multi_male_bv165narrator_v3_uranus_bigtts",
+      "label": "Marcos 3.0（西班牙语（墨西哥）/墨西哥）"
+    },
+    {
+      "value": "multi_female_assistantnoemiprado_v3_uranus_bigtts",
+      "label": "Mariana 3.0（西班牙语（墨西哥）/墨西哥）"
+    },
+    {
+      "value": "multi_female_audiobookmary_v3_uranus_bigtts",
+      "label": "Mary 3.0（西班牙语（墨西哥）/墨西哥）"
+    },
+    {
+      "value": "multi_male_migu_v3_uranus_bigtts",
+      "label": "Migu 3.0（西班牙语（墨西哥）/墨西哥）"
+    },
+    {
+      "value": "multi_female_audiobooknancy_v3_uranus_bigtts",
+      "label": "Nancy 3.0（西班牙语（墨西哥）/墨西哥）"
+    },
+    {
+      "value": "multi_female_audiobooktania_v3_uranus_bigtts",
+      "label": "Renata 3.0（西班牙语（墨西哥）/墨西哥）"
+    },
+    {
+      "value": "multi_female_bv166emotion_v3_uranus_bigtts",
+      "label": "Rosa 3.0（西班牙语（墨西哥）/墨西哥）"
+    },
+    {
+      "value": "multi_female_edunoemiprado_v3_uranus_bigtts",
+      "label": "Rosario 3.0（西班牙语（墨西哥）/墨西哥）"
+    },
+    {
+      "value": "multi_male_audiobooksamuel_v3_uranus_bigtts",
+      "label": "Samuel 3.0（西班牙语（墨西哥）/墨西哥）"
+    },
+    {
+      "value": "multi_male_salvador_v3_uranus_bigtts",
+      "label": "Alvaro 3.0（西班牙语（西班牙）/西班牙）"
+    },
+    {
+      "value": "multi_male_audiobooksalvad_v3_uranus_bigtts",
+      "label": "Andres 3.0（西班牙语（西班牙）/西班牙）"
+    },
+    {
+      "value": "multi_male_angel_v3_uranus_bigtts",
+      "label": "Angel 3.0（西班牙语（西班牙）/西班牙）"
+    },
+    {
+      "value": "multi_female_es_edunoemiprado_v3_uranus_bigtts",
+      "label": "Beatriz 3.0（西班牙语（西班牙）/西班牙）"
+    },
+    {
+      "value": "multi_female_assistantkalacarela_v3_uranus_bigtts",
+      "label": "Carmen 3.0（西班牙语（西班牙）/西班牙）"
+    },
+    {
+      "value": "multi_male_dani_v3_uranus_bigtts",
+      "label": "Dani 3.0（西班牙语（西班牙）/西班牙）"
+    },
+    {
+      "value": "multi_male_audiobookfranciscoalfaro_v3_uranus_bigtts",
+      "label": "Emilio 3.0（西班牙语（西班牙）/西班牙）"
+    },
+    {
+      "value": "multi_male_francisc_v3_uranus_bigtts",
+      "label": "Francisc 3.0（西班牙语（西班牙）/西班牙）"
+    },
+    {
+      "value": "multi_male_audiobookangel_v3_uranus_bigtts",
+      "label": "Gabriel 3.0（西班牙语（西班牙）/西班牙）"
+    },
+    {
+      "value": "multi_female_bv084_v3_uranus_bigtts",
+      "label": "Gracie 3.0（西班牙语（西班牙）/西班牙）"
+    },
+    {
+      "value": "multi_male_guillem_v3_uranus_bigtts",
+      "label": "Guillem 3.0（西班牙语（西班牙）/西班牙）"
+    },
+    {
+      "value": "multi_male_narrationsalvad_v3_uranus_bigtts",
+      "label": "Ignacio 3.0（西班牙语（西班牙）/西班牙）"
+    },
+    {
+      "value": "multi_male_adjuancar_v3_uranus_bigtts",
+      "label": "Javier 3.0（西班牙语（西班牙）/西班牙）"
+    },
+    {
+      "value": "multi_female_monica_v3_uranus_bigtts",
+      "label": "Lucia 3.0（西班牙语（西班牙）/西班牙）"
+    },
+    {
+      "value": "multi_male_mariano_v3_uranus_bigtts",
+      "label": "Mariano 3.0（西班牙语（西班牙）/西班牙）"
+    },
+    {
+      "value": "multi_female_ht_mx_f6_v3_uranus_bigtts",
+      "label": "Marisol 3.0（西班牙语（西班牙）/西班牙）"
+    },
+    {
+      "value": "multi_male_adange_v3_uranus_bigtts",
+      "label": "Mateo 3.0（西班牙语（西班牙）/西班牙）"
+    },
+    {
+      "value": "multi_male_osch_v3_uranus_bigtts",
+      "label": "Nico 3.0（西班牙语（西班牙）/西班牙）"
+    },
+    {
+      "value": "multi_male_freetalkfrancis_v3_uranus_bigtts",
+      "label": "Pablo 3.0（西班牙语（西班牙）/西班牙）"
+    },
+    {
+      "value": "multi_female_assistantmonica_v3_uranus_bigtts",
+      "label": "Paula 3.0（西班牙语（西班牙）/西班牙）"
+    },
+    {
+      "value": "multi_female_livenoemiprado_v3_uranus_bigtts",
+      "label": "Pilar 3.0（西班牙语（西班牙）/西班牙）"
+    },
+    {
+      "value": "multi_male_adsalvad_v3_uranus_bigtts",
+      "label": "Rafa 3.0（西班牙语（西班牙）/西班牙）"
+    },
+    {
+      "value": "multi_female_audiobookkalacarela_v3_uranus_bigtts",
+      "label": "Rocio 3.0（西班牙语（西班牙）/西班牙）"
+    },
+    {
+      "value": "multi_female_romina_v3_uranus_bigtts",
+      "label": "Romina 3.0（西班牙语（西班牙）/西班牙）"
+    },
+    {
+      "value": "multi_male_cssalvad_v3_uranus_bigtts",
+      "label": "Tomas 3.0（西班牙语（西班牙）/西班牙）"
+    },
+    {
+      "value": "multi_female_2000179_v3_uranus_bigtts",
+      "label": "Malena 3.0（西班牙语（阿根廷）/阿根廷）"
+    },
+    {
+      "value": "multi_male_san_v3_uranus_bigtts",
+      "label": "Duc 3.0（越南语）"
+    },
+    {
+      "value": "multi_female_hong_v3_uranus_bigtts",
+      "label": "Hong 3.0（越南语）"
+    },
+    {
+      "value": "multi_male_m018-10b_v3_uranus_bigtts",
+      "label": "Huy 3.0（越南语）"
+    },
+    {
+      "value": "multi_male_khanh_v3_uranus_bigtts",
+      "label": "Khanh 3.0（越南语）"
+    },
+    {
+      "value": "multi_male_ducdung_v3_uranus_bigtts",
+      "label": "Khoa 3.0（越南语）"
+    },
+    {
+      "value": "multi_female_ling_v3_uranus_bigtts",
+      "label": "Ling 3.0（越南语）"
+    },
+    {
+      "value": "multi_female_linh_v3_uranus_bigtts",
+      "label": "Linh 3.0（越南语）"
+    },
+    {
+      "value": "multi_female_annie-hue-phung_v3_uranus_bigtts",
+      "label": "Ngoc 3.0（越南语）"
+    },
+    {
+      "value": "multi_female_partner_v3_uranus_bigtts",
+      "label": "Partner 3.0（越南语）"
+    },
+    {
+      "value": "multi_male_phuong_v3_uranus_bigtts",
+      "label": "Phuong 3.0（越南语）"
+    },
+    {
+      "value": "multi_female_ruan_v3_uranus_bigtts",
+      "label": "Ruan 3.0（越南语）"
+    },
+    {
+      "value": "multi_female_f015-07b_v3_uranus_bigtts",
+      "label": "Trang 3.0（越南语）"
+    },
+    {
+      "value": "multi_female_wu_v3_uranus_bigtts",
+      "label": "Wu 3.0（越南语）"
+    },
+    {
+      "value": "multi_male_wumg_v3_uranus_bigtts",
+      "label": "Wumg 3.0（越南语）"
+    },
+    {
+      "value": "multi_female_changshadialectfemalevoicedb_1_v3_uranus_bigtts",
+      "label": "长沙小湘 3.0（趣味口音 · 长沙话）"
+    },
+    {
+      "value": "multi_female_dina_v3_uranus_bigtts",
+      "label": "Dina 3.0（阿拉伯语/埃及）"
+    },
+    {
+      "value": "multi_female_fatma_v3_uranus_bigtts",
+      "label": "Fatma 3.0（阿拉伯语/标准阿拉伯语）"
+    },
+    {
+      "value": "multi_male_emohamoo_v3_uranus_bigtts",
+      "label": "Karim 3.0（阿拉伯语）"
+    },
+    {
+      "value": "multi_female_csrihab_v3_uranus_bigtts",
+      "label": "Rania 3.0（阿拉伯语）"
+    },
+    {
+      "value": "multi_female_rmya_v3_uranus_bigtts",
+      "label": "Rmya 3.0（阿拉伯语）"
+    },
+    {
+      "value": "multi_female_cs612_v3_uranus_bigtts",
+      "label": "Yasmin 3.0（阿拉伯语）"
+    },
+    {
+      "value": "multi_male_youssef_v3_uranus_bigtts",
+      "label": "Youssef 3.0（阿拉伯语/标准阿拉伯语）"
+    },
+    {
+      "value": "multi_female_sona_v3_uranus_bigtts",
+      "label": "Eunji 3.0（韩语）"
+    },
+    {
+      "value": "multi_female_csfemale411_v3_uranus_bigtts",
+      "label": "Haneul 3.0（韩语）"
+    },
+    {
+      "value": "multi_male_sangheec_v3_uranus_bigtts",
+      "label": "Hyunwoo 3.0（韩语）"
+    },
+    {
+      "value": "multi_male_kiminhwan_v3_uranus_bigtts",
+      "label": "In-hwan 3.0（韩语）"
+    },
+    {
+      "value": "multi_male_sanghee_v3_uranus_bigtts",
+      "label": "Jaeho 3.0（韩语）"
+    },
+    {
+      "value": "multi_male_bv545_v3_uranus_bigtts",
+      "label": "Jay 3.0（韩语）"
+    },
+    {
+      "value": "multi_male_cs605_v3_uranus_bigtts",
+      "label": "Jinwoo 3.0（韩语）"
+    },
+    {
+      "value": "multi_female_uje_v3_uranus_bigtts",
+      "label": "Jiwoo 3.0（韩语）"
+    },
+    {
+      "value": "multi_female_kangyoo_v3_uranus_bigtts",
+      "label": "Kangyoo 3.0（韩语）"
+    },
+    {
+      "value": "multi_male_kyoung_v3_uranus_bigtts",
+      "label": "Kyoung 3.0（韩语）"
+    },
+    {
+      "value": "multi_female_lim_v3_uranus_bigtts",
+      "label": "Lim 3.0（韩语）"
+    },
+    {
+      "value": "multi_female_audiobookmiae_v3_uranus_bigtts",
+      "label": "Miae 3.0（韩语）"
+    },
+    {
+      "value": "multi_male_m03_v3_uranus_bigtts",
+      "label": "Minho 3.0（韩语）"
+    },
+    {
+      "value": "multi_female_son_v3_uranus_bigtts",
+      "label": "Minji 3.0（韩语）"
+    },
+    {
+      "value": "multi_female_bv546_v3_uranus_bigtts",
+      "label": "Momo 3.0（韩语）"
+    },
+    {
+      "value": "multi_female_callcenteraudition_v3_uranus_bigtts",
+      "label": "Nari 3.0（韩语）"
+    },
+    {
+      "value": "multi_male_audiobook503_v3_uranus_bigtts",
+      "label": "Seojin 3.0（韩语）"
+    },
+    {
+      "value": "multi_male_shane_v3_uranus_bigtts",
+      "label": "Shane 3.0（韩语）"
+    },
+    {
+      "value": "multi_female_soojeong_v3_uranus_bigtts",
+      "label": "Soyeon 3.0（韩语）"
+    },
+    {
+      "value": "multi_female_eduling_v3_uranus_bigtts",
+      "label": "Yeonhee 3.0（韩语）"
+    },
+    {
+      "value": "multi_female_2002190_v3_uranus_bigtts",
+      "label": "Aditi 3.0（马拉地语/印度）"
+    },
+    {
+      "value": "multi_male_csnaim_v3_uranus_bigtts",
+      "label": "Aiman 3.0（马来语）"
+    },
+    {
+      "value": "multi_female_hl242964_v3_uranus_bigtts",
+      "label": "Aisyah 3.0（马来语）"
+    },
+    {
+      "value": "multi_male_assistantnaim_v3_uranus_bigtts",
+      "label": "Amir 3.0（马来语）"
+    },
+    {
+      "value": "multi_female_audiobookbasira_v3_uranus_bigtts",
+      "label": "Asira 3.0（马来语）"
+    },
+    {
+      "value": "multi_female_hl243793_v3_uranus_bigtts",
+      "label": "Farah 3.0（马来语）"
+    },
+    {
+      "value": "multi_male_ham_v3_uranus_bigtts",
+      "label": "Ham 3.0（马来语）"
+    },
+    {
+      "value": "multi_male_hashim_v3_uranus_bigtts",
+      "label": "Hashim 3.0（马来语）"
+    },
+    {
+      "value": "multi_male_audiobookhasrul_v3_uranus_bigtts",
+      "label": "Hasrul 3.0（马来语）"
+    },
+    {
+      "value": "multi_male_hazeem_v3_uranus_bigtts",
+      "label": "Hazeem 3.0（马来语）"
+    },
+    {
+      "value": "multi_male_assistantashim_v3_uranus_bigtts",
+      "label": "Haziq 3.0（马来语）"
+    },
+    {
+      "value": "multi_male_amry_v3_uranus_bigtts",
+      "label": "Imran 3.0（马来语）"
+    },
+    {
+      "value": "multi_female_hl243228_v3_uranus_bigtts",
+      "label": "Izzah 3.0（马来语）"
+    },
+    {
+      "value": "multi_female_feiyiban_female501_malay_cellcente_v3_uranus_bigtts",
+      "label": "Malay 3.0（马来语）"
+    },
+    {
+      "value": "multi_female_liveqiselias_v3_uranus_bigtts",
+      "label": "Nadia 3.0（马来语）"
+    },
+    {
+      "value": "multi_male_naim_v3_uranus_bigtts",
+      "label": "Naim 3.0（马来语）"
+    },
+    {
+      "value": "multi_female_hl243650_v3_uranus_bigtts",
+      "label": "Nurul 3.0（马来语）"
+    },
+    {
+      "value": "multi_female_qis_v3_uranus_bigtts",
+      "label": "Qis 3.0（马来语）"
+    },
+    {
+      "value": "multi_female_audiobookshiilla_v3_uranus_bigtts",
+      "label": "Shiilla 3.0（马来语）"
+    },
+    {
+      "value": "multi_female_cssuraya_v3_uranus_bigtts",
+      "label": "Suraya 3.0（马来语）"
+    },
+    {
+      "value": "multi_male_livenaim_v3_uranus_bigtts",
+      "label": "Syafiq 3.0（马来语）"
+    },
+    {
+      "value": "multi_female_audiobooksharon_v3_uranus_bigtts",
+      "label": "Syahira 3.0（马来语）"
+    },
+    {
+      "value": "multi_female_newsqiselias_v3_uranus_bigtts",
+      "label": "Wani 3.0（马来语）"
+    }
+  ],
   "tts_2_0": [
     {
       "value": "zh_female_tuanzi_uranus_bigtts",

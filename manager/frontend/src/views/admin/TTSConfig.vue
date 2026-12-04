@@ -121,7 +121,7 @@ import TTSConfigForm from './forms/TTSConfigForm.vue'
 import { TTS_PROVIDERS_WITH_VOICES } from './forms/ttsProviderOptions'
 import { resolveTTSProvider } from './forms/configProviderUtils'
 import { normalizeAliyunTtsConfig, reconcileAliyunVoice } from './forms/aliyunTtsOptions'
-import { createDefaultDoubaoWSConfig, normalizeDoubaoWSConfig, reconcileDoubaoVoice } from './forms/doubaoTtsOptions'
+import { createDefaultDoubaoWSConfig, normalizeDoubaoWSConfig, reconcileDoubaoVoice, syncDoubaoWSConfigForModel } from './forms/doubaoTtsOptions'
 
 const configs = ref([])
 const testingId = ref(null)
@@ -941,7 +941,8 @@ watch(() => form.qwen_tts.model, (newModel) => {
   }
 })
 
-watch(() => form.doubao_ws.model, () => {
+watch(() => form.doubao_ws.model, (newModel) => {
+  syncDoubaoWSConfigForModel(form.doubao_ws, newModel)
   if (showDialog.value && form.provider === 'doubao_ws') {
     loadVoiceOptions('doubao_ws')
   }

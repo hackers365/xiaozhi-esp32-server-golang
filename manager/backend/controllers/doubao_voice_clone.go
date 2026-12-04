@@ -10,6 +10,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -22,7 +23,9 @@ const (
 	defaultDoubaoCloneUploadEndpoint = "https://openspeech.bytedance.com/api/v1/mega_tts/audio/upload"
 	defaultDoubaoCloneStatusEndpoint = "https://openspeech.bytedance.com/api/v1/mega_tts/status"
 	defaultDoubaoPreviewEndpoint     = "https://openspeech.bytedance.com/api/v3/tts/unidirectional"
+	defaultDoubaoTTS3PreviewEndpoint = "https://voice.cn-beijing.volces.com/api/v3/text-to-speech/{voice_id}/streaming"
 	doubaoPreviewStreamDoneCode      = 20000000
+	doubaoTTS3PreviewFinalClosed     = "TTS_STREAM_FINAL_REASON_CLOSED"
 )
 
 type doubaoCloneBaseResp struct {
@@ -255,6 +258,9 @@ func (vcc *VoiceCloneController) previewDoubaoClonedVoice(ctx context.Context, c
 		return nil, "", fmt.Errorf("豆包TTS缺少 api_key 或 appid/access_token")
 	}
 	selection := resolveDoubaoModelSelection(getStringAny(cfgMap, "model"), voiceID)
+	if selection.IsV3API {
+		return vcc.previewDoubaoTTS3Voice(ctx, cfgMap, voiceID, text, selection.RequestModel)
+	}
 	resourceID := strings.TrimSpace(getStringAny(cfgMap, "resource_id"))
 	if resourceID == "" {
 		resourceID = selection.ResourceID
@@ -340,6 +346,118 @@ func (vcc *VoiceCloneController) previewDoubaoClonedVoice(ctx context.Context, c
 	}
 	if len(merged) == 0 {
 		return nil, "", fmt.Errorf("豆包试听返回音频为空")
+	}
+	return merged, "audio/mpeg", nil
+}
+
+func (vcc *VoiceCloneController) previewDoubaoTTS3Voice(ctx context.Context, cfgMap map[string]any, voiceID, text, modelID string) ([]byte, string, error) {
+	apiKey := strings.TrimSpace(getStringAny(cfgMap, "api_key"))
+	if apiKey == "" {
+		return nil, "", fmt.Errorf("豆包语音合成大模型 3.0 仅支持 X-Api-Key 鉴权，请配置 api_key")
+	}
+	escapedVoice := url.PathEscape(strings.TrimSpace(voiceID))
+	rawURL := strings.TrimSpace(getStringAny(cfgMap, "api_url"))
+	var endpoint string
+	switch {
+	case rawURL == "", strings.Contains(strings.ToLower(rawURL), "/api/v3/tts/unidirectional"):
+		endpoint = strings.ReplaceAll(defaultDoubaoTTS3PreviewEndpoint, "{voice_id}", escapedVoice)
+	case strings.Contains(rawURL, "{voice_id}"):
+		endpoint = strings.ReplaceAll(rawURL, "{voice_id}", escapedVoice)
+	case strings.Contains(rawURL, "/api/v3/text-to-speech/"):
+		endpoint = rawURL
+	default:
+		endpoint = strings.TrimRight(rawURL, "/") + "/api/v3/text-to-speech/" + escapedVoice + "/streaming"
+	}
+
+	if strings.TrimSpace(modelID) == "" {
+		modelID = modelSeedTTS30Backend
+	}
+	reqPayload := map[string]any{
+		"text":     text,
+		"model_id": modelID,
+		"output_format": map[string]any{
+			"format":      "mp3",
+			"sample_rate": 24000,
+			"bit_rate":    64000,
+		},
+	}
+	if lang := strings.TrimSpace(getStringAny(cfgMap, "language_code")); lang != "" {
+		reqPayload["language_code"] = lang
+	}
+	payload, err := json.Marshal(reqPayload)
+	if err != nil {
+		return nil, "", fmt.Errorf("序列化豆包 3.0 试听请求失败: %w", err)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(payload))
+	if err != nil {
+		return nil, "", fmt.Errorf("创建豆包 3.0 试听请求失败: %w", err)
+	}
+	req.Header.Set("X-Api-Key", apiKey)
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Request-Id", randomDigits(16))
+
+	resp, err := vcc.HTTPClient.Do(req)
+	if err != nil {
+		return nil, "", fmt.Errorf("调用豆包 3.0 试听失败: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= http.StatusBadRequest {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+		return nil, "", fmt.Errorf("豆包 3.0 试听HTTP %d: %s", resp.StatusCode, truncateForLog(strings.TrimSpace(string(body)), 512))
+	}
+
+	type v3PreviewEvent struct {
+		Event   string `json:"event"`
+		Audio   string `json:"audio"`
+		IsFinal bool   `json:"is_final"`
+		Reason  string `json:"reason"`
+		Error   *struct {
+			Type    string `json:"type"`
+			Code    string `json:"code"`
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+
+	reader := bufio.NewReader(resp.Body)
+	var merged []byte
+	for {
+		line, err := reader.ReadString('\n')
+		if err != nil && err != io.EOF {
+			return nil, "", fmt.Errorf("读取豆包 3.0 试听流失败: %w", err)
+		}
+		line = strings.TrimSpace(line)
+		if line != "" {
+			var event v3PreviewEvent
+			if unmarshalErr := json.Unmarshal([]byte(line), &event); unmarshalErr != nil {
+				return nil, "", fmt.Errorf("解析豆包 3.0 试听事件失败: %w", unmarshalErr)
+			}
+			switch strings.ToLower(strings.TrimSpace(event.Event)) {
+			case "error":
+				if event.Error != nil {
+					return nil, "", fmt.Errorf("豆包 3.0 试听失败(code=%s,msg=%s)", event.Error.Code, event.Error.Message)
+				}
+				return nil, "", fmt.Errorf("豆包 3.0 试听失败")
+			case "audio":
+				if strings.TrimSpace(event.Audio) != "" {
+					chunk, decodeErr := base64.StdEncoding.DecodeString(strings.TrimSpace(event.Audio))
+					if decodeErr != nil {
+						return nil, "", fmt.Errorf("解码豆包 3.0 试听音频失败: %w", decodeErr)
+					}
+					merged = append(merged, chunk...)
+				}
+			case "final":
+				if event.IsFinal || strings.TrimSpace(event.Reason) == doubaoTTS3PreviewFinalClosed {
+					goto done
+				}
+			}
+		}
+		if err == io.EOF {
+			break
+		}
+	}
+done:
+	if len(merged) == 0 {
+		return nil, "", fmt.Errorf("豆包 3.0 试听返回音频为空")
 	}
 	return merged, "audio/mpeg", nil
 }
