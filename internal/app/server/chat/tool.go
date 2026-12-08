@@ -33,24 +33,22 @@ func (l *LLMManager) handleToolCallResponse(ctx context.Context, respMsg *schema
 		return toolCallResponseSummary{}, nil
 	}
 
-	tools = normalizeToolCallIDs(tools)
-	if respMsg != nil && len(respMsg.ToolCalls) > 0 {
-		respMsg.ToolCalls = normalizeToolCallIDs(respMsg.ToolCalls)
-	}
-
-	log.Infof("处理 %d 个工具调用", len(tools))
 	if executor == nil {
 		executor = newToolCallExecutor(l, ctx)
-		executor.Submit(tools)
 	}
-
-	var messageList []*schema.Message
-
-	// 只有当respMsg有内容（Content不为空或ToolCalls不为空）时才添加到messageList
-	// 避免保存空的assistant消息导致后续LLM调用出现400错误
-	if respMsg != nil && (respMsg.Content != "" || len(respMsg.ToolCalls) > 0) {
-		messageList = append(messageList, respMsg)
+	resolvedTools := make([]schema.ToolCall, 0, len(tools))
+	for _, tc := range tools {
+		if strings.TrimSpace(tc.ID) != "" {
+			executor.Submit([]schema.ToolCall{tc})
+			resolvedTools = append(resolvedTools, tc)
+			continue
+		}
+		submitted := executor.Submit([]schema.ToolCall{tc})
+		resolvedTools = append(resolvedTools, submitted...)
 	}
+	tools = resolvedTools
+
+	log.Infof("处理 %d 个工具调用", len(tools))
 
 	invokeToolSuccess := false
 	findExitTool := false
@@ -58,6 +56,8 @@ func (l *LLMManager) handleToolCallResponse(ctx context.Context, respMsg *schema
 	hasMediaOutput := false
 
 	results := executor.Wait()
+	resultByID := make(map[string]*schema.Message, len(results))
+	toolMessages := make([]*schema.Message, 0, len(results))
 	for _, result := range results {
 		if result.invokeToolSuccess {
 			invokeToolSuccess = true
@@ -71,7 +71,54 @@ func (l *LLMManager) handleToolCallResponse(ctx context.Context, respMsg *schema
 		if result.hasMediaOutput {
 			hasMediaOutput = true
 		}
-		messageList = append(messageList, result.message)
+		if result.message != nil && strings.TrimSpace(result.message.ToolCallID) != "" {
+			if _, exists := resultByID[result.message.ToolCallID]; !exists {
+				resultByID[result.message.ToolCallID] = result.message
+				toolMessages = append(toolMessages, result.message)
+			}
+		}
+	}
+
+	// 严格对齐 assistant.ToolCalls 与实际产出的 tool 消息，避免重复 ID 或缺失响应导致后续 LLM 400 错误
+	var messageList []*schema.Message
+	if respMsg != nil {
+		sourceCalls := respMsg.ToolCalls
+		if len(sourceCalls) == 0 {
+			sourceCalls = tools
+		} else {
+			sourceCalls = backfillEmptyToolCallIDs(sourceCalls, tools)
+		}
+
+		matchedCalls := make([]schema.ToolCall, 0, len(sourceCalls))
+		orderedTools := make([]*schema.Message, 0, len(sourceCalls))
+		seenCallIDs := make(map[string]struct{}, len(sourceCalls))
+		for _, tc := range sourceCalls {
+			callID := strings.TrimSpace(tc.ID)
+			if callID == "" {
+				continue
+			}
+			if _, dup := seenCallIDs[callID]; dup {
+				continue
+			}
+			toolMsg, ok := resultByID[callID]
+			if !ok {
+				continue
+			}
+			seenCallIDs[callID] = struct{}{}
+			matchedCalls = append(matchedCalls, tc)
+			orderedTools = append(orderedTools, toolMsg)
+		}
+
+		assistantMsg := *respMsg
+		assistantMsg.ToolCalls = matchedCalls
+		if assistantMsg.Content != "" || len(assistantMsg.ToolCalls) > 0 {
+			messageList = append(messageList, &assistantMsg)
+		}
+		if len(orderedTools) > 0 {
+			messageList = append(messageList, orderedTools...)
+		}
+	} else if len(toolMessages) > 0 {
+		messageList = append(messageList, toolMessages...)
 	}
 
 	if len(messageList) > 0 {
@@ -156,31 +203,53 @@ func newToolCallExecutor(manager *LLMManager, ctx context.Context) *toolCallExec
 	}
 }
 
-func (e *toolCallExecutor) Submit(toolCalls []schema.ToolCall) {
+func (e *toolCallExecutor) Submit(toolCalls []schema.ToolCall) []schema.ToolCall {
+	submitted := make([]schema.ToolCall, 0, len(toolCalls))
 	for _, tc := range toolCalls {
-		toolCall := ensureToolCallID(tc)
-		callID := toolCall.ID
-
 		e.mu.Lock()
+		toolCall := tc
+		if strings.TrimSpace(toolCall.ID) == "" {
+			toolCall = ensureUniqueToolCallID(toolCall, e.submitSequence)
+		}
+		callID := strings.TrimSpace(toolCall.ID)
 		if _, exists := e.submittedCall[callID]; exists {
 			e.mu.Unlock()
 			continue
 		}
+		toolCall.ID = callID
 		e.submittedCall[callID] = struct{}{}
 		order := e.submitSequence
 		e.submitSequence++
 		e.wg.Add(1)
 		e.mu.Unlock()
 
-		go func() {
+		submitted = append(submitted, toolCall)
+
+		go func(order int, toolCall schema.ToolCall) {
 			defer e.wg.Done()
 			result := e.executeToolCall(order, toolCall)
 
 			e.mu.Lock()
 			e.results = append(e.results, result)
 			e.mu.Unlock()
-		}()
+		}(order, toolCall)
 	}
+	return submitted
+}
+
+func ensureUniqueToolCallID(toolCall schema.ToolCall, seq int) schema.ToolCall {
+	if strings.TrimSpace(toolCall.ID) != "" {
+		return toolCall
+	}
+
+	toolName := strings.TrimSpace(toolCall.Function.Name)
+	if toolName == "" {
+		toolName = "tool"
+	}
+
+	fingerprint := md5.Sum([]byte(fmt.Sprintf("%d\n%s\n%s", seq, toolName, strings.TrimSpace(toolCall.Function.Arguments))))
+	toolCall.ID = fmt.Sprintf("auto_call_%s_%d_%s", toolName, seq, hex.EncodeToString(fingerprint[:6]))
+	return toolCall
 }
 
 func ensureToolCallID(toolCall schema.ToolCall) schema.ToolCall {
@@ -196,6 +265,49 @@ func ensureToolCallID(toolCall schema.ToolCall) schema.ToolCall {
 	fingerprint := md5.Sum([]byte(toolName + "\n" + strings.TrimSpace(toolCall.Function.Arguments)))
 	toolCall.ID = fmt.Sprintf("auto_call_%s_%s", toolName, hex.EncodeToString(fingerprint[:8]))
 	return toolCall
+}
+
+func backfillEmptyToolCallIDs(sourceCalls []schema.ToolCall, submittedTools []schema.ToolCall) []schema.ToolCall {
+	if len(sourceCalls) == 0 {
+		return sourceCalls
+	}
+
+	explicitIDs := make(map[string]struct{}, len(sourceCalls))
+	for _, tc := range sourceCalls {
+		if id := strings.TrimSpace(tc.ID); id != "" {
+			explicitIDs[id] = struct{}{}
+		}
+	}
+
+	usedToolIdx := make([]bool, len(submittedTools))
+	resolved := make([]schema.ToolCall, len(sourceCalls))
+	for i, tc := range sourceCalls {
+		if strings.TrimSpace(tc.ID) != "" {
+			resolved[i] = tc
+			continue
+		}
+		matched := false
+		for j, candidate := range submittedTools {
+			candID := strings.TrimSpace(candidate.ID)
+			if usedToolIdx[j] || candID == "" {
+				continue
+			}
+			if _, explicit := explicitIDs[candID]; explicit {
+				continue
+			}
+			if candidate.Function.Name == tc.Function.Name && candidate.Function.Arguments == tc.Function.Arguments {
+				usedToolIdx[j] = true
+				tc.ID = candID
+				matched = true
+				break
+			}
+		}
+		if !matched {
+			tc = ensureToolCallID(tc)
+		}
+		resolved[i] = tc
+	}
+	return resolved
 }
 
 func normalizeToolCallIDs(toolCalls []schema.ToolCall) []schema.ToolCall {
