@@ -251,6 +251,9 @@ func buildDoubaoTTS3Endpoint(rawURL, defaultTemplate, voiceID string, isWS bool)
 	if strings.Contains(raw, "/api/v3/text-to-speech/") {
 		return raw
 	}
+	if endpoint, ok := rewriteLegacyDoubaoTTS3Endpoint(raw, voiceID, isWS); ok {
+		return endpoint
+	}
 	base := strings.TrimRight(raw, "/")
 	if isWS {
 		return base + "/api/v3/text-to-speech/" + escapedVoice + "/streaming-input"
@@ -261,8 +264,35 @@ func buildDoubaoTTS3Endpoint(rawURL, defaultTemplate, voiceID string, isWS bool)
 func isLegacyDoubaoUnidirectionalURL(raw string) bool {
 	lower := strings.ToLower(strings.TrimSpace(raw))
 	return lower == strings.ToLower(defaultDoubaoHTTPURL) ||
-		lower == strings.ToLower(defaultDoubaoWSURL) ||
-		strings.Contains(lower, "/api/v3/tts/unidirectional")
+		lower == strings.ToLower(defaultDoubaoWSURL)
+}
+
+func rewriteLegacyDoubaoTTS3Endpoint(raw, voiceID string, isWS bool) (string, bool) {
+	endpoint, err := url.Parse(raw)
+	if err != nil || endpoint.Host == "" {
+		return "", false
+	}
+
+	path := strings.TrimRight(endpoint.Path, "/")
+	escapedPath := strings.TrimRight(endpoint.EscapedPath(), "/")
+	for _, legacySuffix := range []string{"/api/v3/tts/unidirectional/stream", "/api/v3/tts/unidirectional"} {
+		if !strings.HasSuffix(path, legacySuffix) {
+			continue
+		}
+		newPath := strings.TrimSuffix(path, legacySuffix) + "/api/v3/text-to-speech/" + strings.TrimSpace(voiceID)
+		newRawPath := strings.TrimSuffix(escapedPath, legacySuffix) + "/api/v3/text-to-speech/" + url.PathEscape(strings.TrimSpace(voiceID))
+		if isWS {
+			newPath += "/streaming-input"
+			newRawPath += "/streaming-input"
+		} else {
+			newPath += "/streaming"
+			newRawPath += "/streaming"
+		}
+		endpoint.Path = newPath
+		endpoint.RawPath = newRawPath
+		return endpoint.String(), true
+	}
+	return "", false
 }
 
 func normalizeDoubaoTTS3SampleRate(sampleRate int) int {

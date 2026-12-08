@@ -89,6 +89,38 @@ func TestBuildDoubaoTTS3Endpoint(t *testing.T) {
 	if got := buildDoubaoTTS3Endpoint("ws://127.0.0.1:8080/api/v3/text-to-speech/{voice_id}/streaming-input", defaultDoubaoTTS3WS, voice, true); got != "ws://127.0.0.1:8080/api/v3/text-to-speech/multi_female_tuanzi_v3_uranus_bigtts/streaming-input" {
 		t.Fatalf("template ws endpoint = %q", got)
 	}
+
+	for _, tc := range []struct {
+		name, raw, want string
+		isWS            bool
+	}{
+		{
+			name: "custom HTTP proxy",
+			raw:  "https://proxy.example.com/api/v3/tts/unidirectional",
+			want: "https://proxy.example.com/api/v3/text-to-speech/multi_female_tuanzi_v3_uranus_bigtts/streaming",
+		},
+		{
+			name: "custom WebSocket proxy",
+			raw:  "wss://proxy.example.com/api/v3/tts/unidirectional/stream",
+			want: "wss://proxy.example.com/api/v3/text-to-speech/multi_female_tuanzi_v3_uranus_bigtts/streaming-input",
+			isWS: true,
+		},
+		{
+			name: "proxy path prefix and query",
+			raw:  "https://proxy.example.com/volc/api/v3/tts/unidirectional?tenant=one",
+			want: "https://proxy.example.com/volc/api/v3/text-to-speech/multi_female_tuanzi_v3_uranus_bigtts/streaming?tenant=one",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := buildDoubaoTTS3Endpoint(tc.raw, defaultDoubaoTTS3HTTP, voice, tc.isWS)
+			if got != tc.want {
+				t.Fatalf("endpoint = %q, want %q", got, tc.want)
+			}
+		})
+	}
+	if got := buildDoubaoTTS3Endpoint("https://proxy.example.com/team%20one/api/v3/tts/unidirectional", defaultDoubaoTTS3HTTP, "Studio Voice/01", false); got != "https://proxy.example.com/team%20one/api/v3/text-to-speech/Studio%20Voice%2F01/streaming" {
+		t.Fatalf("escaped proxy endpoint = %q", got)
+	}
 }
 
 func TestDoubaoTTS3RequiresAPIKey(t *testing.T) {
@@ -143,7 +175,7 @@ func TestDoubaoTTS3HTTPStreamEndToEnd(t *testing.T) {
 		"model":         "doubao-seed-tts-3.0",
 		"voice":         "multi_female_tuanzi_v3_uranus_bigtts",
 		"language_code": "zh-CN",
-		"api_url":       srv.URL,
+		"api_url":       srv.URL + "/gateway/api/v3/tts/unidirectional",
 	})
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -156,7 +188,7 @@ func TestDoubaoTTS3HTTPStreamEndToEnd(t *testing.T) {
 	if len(frames) == 0 {
 		t.Fatal("expected non-empty Opus frames from 3.0 HTTP stream")
 	}
-	if gotPath != "/api/v3/text-to-speech/multi_female_tuanzi_v3_uranus_bigtts/streaming" {
+	if gotPath != "/gateway/api/v3/text-to-speech/multi_female_tuanzi_v3_uranus_bigtts/streaming" {
 		t.Fatalf("path = %q", gotPath)
 	}
 	if gotAPIKey != "v3-test-key" || gotRequestID == "" {
@@ -253,7 +285,7 @@ func TestDoubaoTTS3WSStreamEndToEnd(t *testing.T) {
 		"api_key": "v3-ws-key",
 		"model":   "doubao-seed-tts-3.0",
 		"voice":   "multi_female_tuanzi_v3_uranus_bigtts",
-		"ws_url":  wsBase,
+		"ws_url":  wsBase + "/gateway/api/v3/tts/unidirectional/stream",
 	})
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -266,7 +298,7 @@ func TestDoubaoTTS3WSStreamEndToEnd(t *testing.T) {
 	if len(frames) == 0 {
 		t.Fatal("expected non-empty Opus frames from 3.0 WS stream")
 	}
-	if gotPath != "/api/v3/text-to-speech/multi_female_tuanzi_v3_uranus_bigtts/streaming-input" {
+	if gotPath != "/gateway/api/v3/text-to-speech/multi_female_tuanzi_v3_uranus_bigtts/streaming-input" {
 		t.Fatalf("ws path = %q", gotPath)
 	}
 	if gotAPIKey != "v3-ws-key" {
