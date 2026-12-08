@@ -168,7 +168,7 @@ import { resolveASRProvider, resolveTTSProvider, resolveVADProvider } from './fo
 import { getProviderFixedType, resolveLLMProvider } from './forms/llmCatalog'
 import { TTS_PROVIDERS_WITH_VOICES } from './forms/ttsProviderOptions'
 import { normalizeAliyunTtsConfig, reconcileAliyunVoice } from './forms/aliyunTtsOptions'
-import { createDefaultDoubaoWSConfig, normalizeDoubaoWSConfig, reconcileDoubaoVoice } from './forms/doubaoTtsOptions'
+import { createDefaultDoubaoWSConfig, normalizeDoubaoWSConfig, reconcileDoubaoVoice, syncDoubaoWSConfigForModel } from './forms/doubaoTtsOptions'
 
 const currentStep = ref(0)
 const saving = ref(false)
@@ -1346,7 +1346,8 @@ watch(() => ttsForm.qwen_tts.model, (newModel) => {
   }
 })
 
-watch(() => ttsForm.doubao_ws.model, () => {
+watch(() => ttsForm.doubao_ws.model, (newModel) => {
+  syncDoubaoWSConfigForModel(ttsForm.doubao_ws, newModel)
   if (currentStep.value === 4 && ttsForm.provider === 'doubao_ws') {
     loadTtsVoiceOptions('doubao_ws')
   }
