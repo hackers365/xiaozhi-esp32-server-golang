@@ -1233,7 +1233,10 @@ func (ac *AdminController) TestConfigs(c *gin.Context) {
 	}
 	_ = c.ShouldBindJSON(&body)
 	if len(body.Types) == 0 {
-		body.Types = []string{"ota", "vad", "asr", "llm", "tts"}
+		body.Types = []string{"ota", "asr", "llm", "tts"}
+		if ac.WebSocketController != nil && ac.WebSocketController.localVADAvailable() {
+			body.Types = append(body.Types, "vad")
+		}
 	}
 	if body.ConfigIDs == nil {
 		body.ConfigIDs = make(map[string][]string)
@@ -4238,6 +4241,12 @@ func (ac *AdminController) ImportConfigs(c *gin.Context) {
 		return
 	}
 
+	if ac.WebSocketController != nil && !ac.WebSocketController.localVADAvailable() {
+		if vad, exists := importConfig["vad"]; exists && vad != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "local VAD requires cgo_enable=1"})
+			return
+		}
+	}
 	log.Printf("YAML解析成功，配置键: %v", getMapKeys(importConfig))
 
 	// 开始事务

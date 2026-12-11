@@ -1,3 +1,4 @@
+import { loadRuntimeCapabilities, isRuntimeRouteAvailable } from '../composables/useRuntimeCapabilities'
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { isMobile } from '../utils/device'
@@ -297,6 +298,10 @@ const router = createRouter({
 
 router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
+  if (authStore.isAuthenticated) {
+    await loadRuntimeCapabilities()
+    if (!isRuntimeRouteAvailable(to.path)) { next(authStore.isAdmin ? '/dashboard' : '/agents'); return }
+  }
   
   // 如果访问引导页面，直接通过
   if (to.path === '/setup') {

@@ -1,3 +1,5 @@
+//go:build cgo
+
 package ten_vad
 
 import (

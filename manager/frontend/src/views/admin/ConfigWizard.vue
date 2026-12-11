@@ -1,8 +1,8 @@
 <template>
   <div class="config-wizard">
-    <el-steps :active="currentStep" finish-status="success" align-center class="wizard-steps">
+    <el-steps :active="currentStep > 0 && !runtimeCapabilities.local_vad ? currentStep - 1 : currentStep" finish-status="success" align-center class="wizard-steps">
       <el-step title="OTA" description="服务地址" />
-      <el-step title="VAD" description="语音活动检测" />
+      <el-step v-if="runtimeCapabilities.local_vad" title="VAD" description="语音活动检测" />
       <el-step title="ASR" description="语音识别" />
       <el-step title="LLM" description="大语言模型" />
       <el-step title="TTS" description="语音合成" />
@@ -154,6 +154,7 @@
 </template>
 
 <script setup>
+import { runtimeCapabilities } from '../../composables/useRuntimeCapabilities'
 import { ref, reactive, computed, onMounted, watch, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import { CopyDocument } from '@element-plus/icons-vue'
@@ -237,7 +238,7 @@ const vadFormRules = {
 const asrForm = reactive({
   name: 'FunASR ASR',
   config_id: 'funasr_default',
-  provider: 'funasr',
+  provider: runtimeCapabilities.local_vad ? 'funasr' : 'aliyun_qwen3',
   funasr: {
     host: '127.0.0.1',
     port: 10095,
@@ -280,7 +281,7 @@ const asrForm = reactive({
     format: 'pcm',
     sample_rate: 16000,
     language: 'zh',
-    auto_end: false,
+    auto_end: !runtimeCapabilities.local_vad,
     vad_threshold: 0.0,
     vad_silence_ms: 400,
     timeout: 30
@@ -1006,7 +1007,7 @@ async function saveAndNext() {
       if (currentStep.value === 4) {
         currentStep.value = 5
       } else {
-        currentStep.value++
+        currentStep.value += currentStep.value === 0 && !runtimeCapabilities.local_vad ? 2 : 1
       }
     }
   } finally {
@@ -1023,7 +1024,7 @@ function skipStep() {
 }
 
 function prevStep() {
-  if (currentStep.value > 0) currentStep.value--
+  if (currentStep.value > 0) currentStep.value -= currentStep.value === 2 && !runtimeCapabilities.local_vad ? 2 : 1
 }
 
 function formatTestMessage(result) {
@@ -1360,7 +1361,7 @@ onMounted(async () => {
     localStorage.setItem('admin_first_login_done', '1')
   }
   await loadOtaIfExists()
-  await loadVadIfExists()
+  if (runtimeCapabilities.local_vad) await loadVadIfExists()
   await loadAsrIfExists()
   await loadLlmIfExists()
   await loadTtsIfExists()

@@ -1,3 +1,4 @@
+import { runtimeCapabilities } from './useRuntimeCapabilities'
 import { computed, ref, unref } from 'vue'
 import api from '../utils/api'
 
@@ -112,7 +113,7 @@ export const buildAgentPayload = (form = {}, { isAdmin = false } = {}) => {
     voice: normalizeNullableString(form.voice),
     asr_speed: form.asr_speed || 'normal',
     memory_mode: form.memory_mode || 'short',
-    speaker_chat_mode: form.speaker_chat_mode || 'off',
+    speaker_chat_mode: runtimeCapabilities.speaker ? form.speaker_chat_mode || 'off' : 'off',
     knowledge_base_ids: Array.isArray(form.knowledge_base_ids) ? form.knowledge_base_ids.map(Number).filter(Boolean) : [],
     mcp_service_names: String(form.mcp_service_names || '').trim(),
     openclaw: {

@@ -1,3 +1,5 @@
+//go:build cgo
+
 package webrtc_vad
 
 func getVadConfigFromMap(config map[string]interface{}) WebRTCVADConfig {

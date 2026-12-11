@@ -8,7 +8,7 @@
     class="mobile-tabbar"
   >
     <van-tabbar-item
-      v-for="tab in tabs"
+      v-for="tab in tabs.filter(tab => isRuntimeRouteAvailable(tab.path))"
       :key="tab.name"
       :icon="tab.icon"
       :name="tab.name"
@@ -19,6 +19,7 @@
 </template>
 
 <script setup>
+import { isRuntimeRouteAvailable, runtimeCapabilities } from '../composables/useRuntimeCapabilities'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
@@ -35,7 +36,7 @@ const tabs = computed(() => {
     // 管理员标签栏
     return [
       { name: 'dashboard', label: '首页', icon: 'home-o', path: '/dashboard' },
-      { name: 'config', label: '配置', icon: 'setting-o', path: '/admin/vad-config' },
+      { name: 'config', label: '配置', icon: 'setting-o', path: runtimeCapabilities.local_vad ? '/admin/vad-config' : '/admin/asr-config' },
       { name: 'manage', label: '管理', icon: 'apps-o', path: '/admin/users' },
       { name: 'more', label: '更多', icon: 'ellipsis', path: '/more' }
     ]

@@ -2,7 +2,7 @@
   <div class="mobile-more-page">
     <van-cell-group inset title="常用功能">
       <van-cell
-        v-for="item in commonItems"
+        v-for="item in commonItems.filter(item => isRuntimeRouteAvailable(item.path))"
         :key="item.path"
         :title="item.title"
         :label="item.desc"
@@ -14,7 +14,7 @@
     <template v-if="authStore.isAdmin">
       <van-cell-group inset title="服务配置">
         <van-cell
-          v-for="item in serviceItems"
+          v-for="item in serviceItems.filter(item => isRuntimeRouteAvailable(item.path))"
           :key="item.path"
           :title="item.title"
           is-link
@@ -24,7 +24,7 @@
 
       <van-cell-group inset title="AI 配置">
         <van-cell
-          v-for="item in aiItems"
+          v-for="item in aiItems.filter(item => isRuntimeRouteAvailable(item.path))"
           :key="item.path"
           :title="item.title"
           is-link
@@ -46,6 +46,7 @@
 </template>
 
 <script setup>
+import { isRuntimeRouteAvailable } from '../../composables/useRuntimeCapabilities'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'

@@ -1,0 +1,79 @@
+name: Check CGO build options
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nocgo:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-latest, os: linux, arch: amd64 }
+          - { runner: ubuntu-latest, os: linux, arch: arm64 }
+          - { runner: windows-latest, os: windows, arch: amd64 }
+          - { runner: windows-latest, os: windows, arch: arm64 }
+          - { runner: macos-14, os: darwin, arch: arm64 }
+          - { runner: macos-15-intel, os: darwin, arch: amd64 }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: manager/frontend/package-lock.json
+      - name: Install Make on Windows
+        if: runner.os == 'Windows'
+        run: choco install make --no-progress -y
+      - name: Reject an omitted CGO option
+        shell: bash
+        run: if make -n build; then exit 1; fi
+      - name: Build without CGO
+        run: make build cgo_enable=0 OS=${{ matrix.os }} ARCH=${{ matrix.arch }}
+      - name: Verify CGO-free dependency tree
+        shell: bash
+        env:
+          CGO_ENABLED: '0'
+          GOOS: ${{ matrix.os }}
+          GOARCH: ${{ matrix.arch }}
+        run: |
+          packages=$(go list -mod=readonly -deps -tags 'manager embed_ui' -f '{{if .CgoFiles}}{{.ImportPath}}{{end}}' ./cmd/server)
+          test -z "$packages"
+      - name: Test host build
+        if: (matrix.os == 'linux' && matrix.arch == 'amd64') || (matrix.os == 'windows' && matrix.arch == 'amd64') || matrix.os == 'darwin'
+        run: make test cgo_enable=0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xiaozhi-server-${{ matrix.os }}-${{ matrix.arch }}-nocgo
+          path: dist/${{ matrix.os }}-${{ matrix.arch }}/
+
+  cgo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Prepare native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc g++ libc++-dev libc++abi-dev
+          tar -xzf docker/lib/onnxruntime-linux-x64-1.21.0.tgz -C "$RUNNER_TEMP"
+          echo "CGO_CFLAGS=-O2 -I$RUNNER_TEMP/onnxruntime-linux-x64-1.21.0/include" >> "$GITHUB_ENV"
+      - name: Build with CGO
+        run: make build cgo_enable=1 OS=linux ARCH=amd64

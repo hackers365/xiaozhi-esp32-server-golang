@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"net/http"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
+	"xiaozhi-esp32-server-golang/internal/buildinfo"
 
 	"github.com/cloudwego/eino/components/tool"
 	einoschema "github.com/cloudwego/eino/schema"
@@ -134,8 +136,9 @@ func (c *WebSocketClient) Connect(ctx context.Context) error {
 
 	// 建立WebSocket连接
 	conn, _, err := websocket.DefaultDialer.Dial(wsURL, http.Header{
-		"Origin": []string{c.baseURL},
-		"UUID":   []string{c.uuid},
+		"Origin":        []string{c.baseURL},
+		"UUID":          []string{c.uuid},
+		"X-Cgo-Enabled": []string{strconv.FormatBool(buildinfo.CGOEnabled)},
 		"Authorization": []string{
 			"Bearer " + wsToken,
 		},

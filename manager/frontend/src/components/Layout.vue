@@ -44,7 +44,7 @@
               <span>我的角色</span>
             </el-menu-item>
 
-            <el-menu-item v-if="!authStore.isAdmin" index="/speakers">
+            <el-menu-item v-if="!authStore.isAdmin && runtimeCapabilities.speaker" index="/speakers">
               <el-icon><Microphone /></el-icon>
               <span>声纹管理</span>
             </el-menu-item>
@@ -73,7 +73,7 @@
                 <el-menu-item class="menu-grandchild" index="/admin/mcp-config">配置</el-menu-item>
                 <el-menu-item class="menu-grandchild" index="/admin/mcp-market">MCP 市场</el-menu-item>
               </el-sub-menu>
-              <el-menu-item index="/admin/speaker-config">声纹识别配置</el-menu-item>
+              <el-menu-item v-if="runtimeCapabilities.speaker" index="/admin/speaker-config">声纹识别配置</el-menu-item>
               <el-menu-item index="/admin/chat-settings">聊天设置</el-menu-item>
             </el-sub-menu>
 
@@ -82,7 +82,7 @@
                 <el-icon><Cpu /></el-icon>
                 <span>AI 配置</span>
               </template>
-              <el-menu-item index="/admin/vad-config">VAD 配置</el-menu-item>
+              <el-menu-item v-if="runtimeCapabilities.local_vad" index="/admin/vad-config">VAD 配置</el-menu-item>
               <el-menu-item index="/admin/asr-config">ASR 配置</el-menu-item>
               <el-menu-item index="/admin/llm-config">LLM 配置</el-menu-item>
               <el-menu-item index="/admin/tts-config">TTS 配置</el-menu-item>
@@ -148,7 +148,8 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted, onUnmounted } from 'vue'
+import { runtimeCapabilities, loadRuntimeCapabilities } from '../composables/useRuntimeCapabilities'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useAuthStore } from '../stores/auth'
@@ -170,6 +171,12 @@ import {
   Document
 } from '@element-plus/icons-vue'
 
+let capabilityTimer
+onMounted(() => {
+  loadRuntimeCapabilities()
+  capabilityTimer = setInterval(() => loadRuntimeCapabilities(true), 15000)
+})
+onUnmounted(() => clearInterval(capabilityTimer))
 const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
