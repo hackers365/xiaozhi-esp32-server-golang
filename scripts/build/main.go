@@ -248,7 +248,13 @@ func copyFile(src, dst string) error {
 	if err != nil {
 		return err
 	}
-	out, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, info.Mode().Perm())
+	// Go's module cache is read-only. Generated packages must remain writable
+	// so a later build can replace bundled libraries on Windows as well.
+	mode := info.Mode().Perm() | 0600
+	if err = os.Chmod(dst, mode); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	out, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, mode)
 	if err != nil {
 		return err
 	}

@@ -37,3 +37,24 @@ func TestCrossPlatformArchivePreservesExecutableModes(t *testing.T) {
 		}
 	}
 }
+
+func TestRebuildCanReplaceReadOnlyModuleLibraries(t *testing.T) {
+	dir := t.TempDir()
+	src, dst := filepath.Join(dir, "module.dll"), filepath.Join(dir, "packaged.dll")
+	if err := os.WriteFile(src, []byte("module"), 0444); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(dst, []byte("old"), 0444); err != nil {
+		t.Fatal(err)
+	}
+	if err := copyFile(src, dst); err != nil {
+		t.Fatal(err)
+	}
+	if err := copyFile(src, dst); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(dst)
+	if err != nil || string(data) != "module" {
+		t.Fatalf("copy: %q %v", data, err)
+	}
+}
