@@ -7,6 +7,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: cgo-options-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   nocgo:
     strategy:
@@ -55,7 +59,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: xiaozhi-server-${{ matrix.os }}-${{ matrix.arch }}-nocgo
-          path: dist/${{ matrix.os }}-${{ matrix.arch }}/
+          path: dist/xiaozhi-server-${{ matrix.os }}-${{ matrix.arch }}-nocgo.zip
 
   cgo:
     runs-on: ubuntu-latest

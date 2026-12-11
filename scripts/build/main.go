@@ -37,7 +37,7 @@ func main() {
 	}
 	if *action == "test" {
 		env := append(os.Environ(), "CGO_ENABLED="+*cgo)
-		run(env, "go", "test", "-mod=readonly", "./internal/buildinfo", "./internal/domain/vad", "./internal/domain/config/manager", "./internal/util", "./internal/app/server/chat")
+		run(env, "go", "test", "-mod=readonly", "./scripts/build", "./internal/buildinfo", "./internal/domain/vad", "./internal/domain/config/manager", "./internal/util", "./internal/app/server/chat")
 		runAt("manager/backend", env, "go", "test", "./controllers", "./services/runtimecapabilities")
 		return
 	}
@@ -76,11 +76,11 @@ func main() {
 		targets = [][2]string{{"windows", "amd64"}, {"windows", "arm64"}, {"linux", "amd64"}, {"linux", "arm64"}, {"darwin", "amd64"}, {"darwin", "arm64"}}
 	}
 	for _, target := range targets {
-		build(target[0], target[1], *cgo, *action == "release")
+		build(target[0], target[1], *cgo)
 	}
 }
 
-func build(platform, arch, cgo string, archive bool) {
+func build(platform, arch, cgo string) {
 	mode := "nocgo"
 	tags := "manager embed_ui"
 	if cgo == "1" {
@@ -155,10 +155,8 @@ func build(platform, arch, cgo string, archive bool) {
 			log.Fatal(err)
 		}
 	}
-	if archive {
-		if err := zipTree(dir, filepath.Join("dist", name+".zip")); err != nil {
-			log.Fatal(err)
-		}
+	if err := zipTree(dir, filepath.Join("dist", name+".zip")); err != nil {
+		log.Fatal(err)
 	}
 	fmt.Println(dir)
 }
@@ -304,6 +302,10 @@ func zipTree(src, dst string) error {
 		}
 		header.Name = filepath.ToSlash(rel)
 		header.Method = zip.Deflate
+		// Windows cannot represent Unix executable bits on the generated files.
+		if info.Name() == "xiaozhi_server" || strings.HasSuffix(info.Name(), ".sh") {
+			header.SetMode(0755)
+		}
 		w, err := z.CreateHeader(header)
 		if err != nil {
 			return err
