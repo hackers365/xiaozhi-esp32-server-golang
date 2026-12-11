@@ -9,7 +9,9 @@ RUN npm run build
 FROM --platform=$BUILDPLATFORM golang:1.24.11-bookworm AS builder
 ARG TARGETOS
 ARG TARGETARCH
+ARG VERSION=dev
 ENV CGO_ENABLED=0 PREBUILT_UI=1
+ENV VERSION=${VERSION}
 WORKDIR /src
 COPY . .
 COPY --from=frontend /src/manager/frontend/dist ./manager/frontend/dist

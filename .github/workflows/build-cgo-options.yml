@@ -17,7 +17,7 @@ jobs:
           - { runner: ubuntu-latest, os: linux, arch: arm64 }
           - { runner: windows-latest, os: windows, arch: amd64 }
           - { runner: windows-latest, os: windows, arch: arm64 }
-          - { runner: macos-14, os: darwin, arch: arm64 }
+          - { runner: macos-15, os: darwin, arch: arm64 }
           - { runner: macos-15-intel, os: darwin, arch: amd64 }
     runs-on: ${{ matrix.runner }}
     steps:
@@ -77,3 +77,14 @@ jobs:
           echo "CGO_CFLAGS=-O2 -I$RUNNER_TEMP/onnxruntime-linux-x64-1.21.0/include" >> "$GITHUB_ENV"
       - name: Build with CGO
         run: make build cgo_enable=1 OS=linux ARCH=amd64
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Build and smoke-test the CGO-free image
+        run: |
+          docker build -f docker/Dockerfile.nocgo --build-arg VERSION=${{ github.sha }} -t xiaozhi-nocgo:check .
+          docker run --rm xiaozhi-nocgo:check -version
