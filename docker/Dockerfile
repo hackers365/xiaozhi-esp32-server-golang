@@ -4,7 +4,7 @@ FROM golang:1.24.4
 # 设置非交互式安装环境变量
 ENV DEBIAN_FRONTEND=noninteractive
 
-RUN apt-get update && apt-get install -y libopus-dev libopusfile-dev pkg-config
+RUN apt-get update && apt-get install -y pkg-config
 
 RUN apt-get install -y openssh-server
 

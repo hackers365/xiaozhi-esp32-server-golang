@@ -86,7 +86,7 @@ git clone --recursive <repo-url>
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y pkg-config libopus0 libopusfile-dev libc++1 libc++abi1
+sudo apt-get install -y pkg-config libc++1 libc++abi1
 ```
 
 主程序本地源码编译还需要安装 ONNX Runtime 1.21.0，步骤可直接参考根目录 `README.md` 中“本地编译”章节。
@@ -368,7 +368,7 @@ cp -r dist/* ../backend/static/dist/
 
 ```bash
 go mod tidy
-go build -tags "nolibopusfile asr_server manager embed_ui" -ldflags "-s -w" -o xiaozhi_server ./cmd/server
+go build -tags "asr_server manager embed_ui" -ldflags "-s -w" -o xiaozhi_server ./cmd/server
 ```
 
 ### 5.3 启动 AIO 包
