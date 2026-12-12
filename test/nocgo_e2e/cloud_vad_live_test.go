@@ -29,6 +29,7 @@ func TestCloudVADLive(t *testing.T) {
 			SampleRate, Turns    int
 			Config               map[string]any
 			Realtime             bool
+			Interrupt            bool
 		}
 		LLM, TTS, BaselineASR map[string]any
 	}
@@ -81,6 +82,10 @@ func TestCloudVADLive(t *testing.T) {
 					provider, asr = "aliyun_qwen3", config.BaselineASR
 				}
 				result := map[string]any{"asr": configItem(provider, asr), "llm": configItem("openai", config.LLM), "tts": configItem("aliyun_qwen", config.TTS), "vad": configItem("ten_vad", map[string]any{}), "memory": configItem("nomemo", map[string]any{}), "memory_mode": "none", "speaker_chat_mode": "off", "agent_id": "1", "prompt": "请用一句不超过十五个字的中文简短回复，不使用工具。"}
+				if profile.Interrupt {
+					// Keep the first reply playing long enough for new speech to interrupt it.
+					result["prompt"] = "这是语音打断测试。每次回答请逐字朗读以下完整文字，不要概括，不要添加标点和工具调用：清晨的阳光照亮安静的山谷小鸟在树林间飞翔溪水沿着石头缓缓流向远方人们收拾行装准备开始新的旅程一路欣赏蓝天白云与绿色田野并且带着轻松愉快的心情走向更美好的明天"
+				}
 				if profile.Realtime {
 					result["realtime_enabled"] = true
 					result["realtime"] = configItem(profile.Provider, profile.Config)
@@ -108,8 +113,15 @@ func TestCloudVADLive(t *testing.T) {
 				turns = 1
 			}
 			input := util.ResampleLinearFloat32(audio, 16000, rate)
-			for turn := 0; turn < turns; turn++ {
-				liveVoiceTurn(t, d, mode, input, turn)
+			if profile.Interrupt {
+				if mode != "realtime" || profile.Realtime {
+					t.Fatal("Interrupt requires ASR realtime listening")
+				}
+				liveVoiceInterruption(t, d, input, f.serverLogPath)
+			} else {
+				for turn := 0; turn < turns; turn++ {
+					liveVoiceTurn(t, d, mode, input, turn)
+				}
 			}
 			if f.asrBytes.Load() != 0 || f.llmCalls.Load() != 0 || f.ttsCalls.Load() != 0 {
 				t.Fatal("unexpected simulated cloud request")

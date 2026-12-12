@@ -118,20 +118,13 @@ func TestAliyunLive(t *testing.T) {
 	}
 }
 
-func liveVoiceTurn(t *testing.T, d *device, mode string, pcm []float32, turn int) {
-	t.Helper()
-	d.send(t, map[string]any{"type": "listen", "state": "start", "mode": mode})
-	time.Sleep(150 * time.Millisecond)
+func uploadLiveAudio(d *device, pcm []float32, tailMS int) error {
 	encoder, err := opus.NewEncoder(d.rate, 1, opus.AppAudio)
 	if err != nil {
-		t.Fatal(err)
+		return err
 	}
 	frame := make([]int16, d.rate/50)
 	packet := make([]byte, 2000)
-	tailMS, err := strconv.Atoi(liveEnv("CLOUD_VAD_TAIL_SILENCE_MS", "1000"))
-	if err != nil || tailMS < 0 || tailMS > 10000 {
-		t.Fatal("invalid CLOUD_VAD_TAIL_SILENCE_MS")
-	}
 	for offset := 0; offset < len(pcm)+d.rate*tailMS/1000; offset += len(frame) {
 		for i := range frame {
 			frame[i] = 0
@@ -141,12 +134,26 @@ func liveVoiceTurn(t *testing.T, d *device, mode string, pcm []float32, turn int
 		}
 		n, err := encoder.Encode(frame, packet)
 		if err != nil {
-			t.Fatal(err)
+			return err
 		}
 		if err = d.writeAudio(packet[:n]); err != nil {
-			t.Fatal(err)
+			return err
 		}
 		time.Sleep(20 * time.Millisecond)
+	}
+	return nil
+}
+
+func liveVoiceTurn(t *testing.T, d *device, mode string, pcm []float32, turn int) {
+	t.Helper()
+	d.send(t, map[string]any{"type": "listen", "state": "start", "mode": mode})
+	time.Sleep(150 * time.Millisecond)
+	tailMS, err := strconv.Atoi(liveEnv("CLOUD_VAD_TAIL_SILENCE_MS", "1000"))
+	if err != nil || tailMS < 0 || tailMS > 10000 {
+		t.Fatal("invalid CLOUD_VAD_TAIL_SILENCE_MS")
+	}
+	if err := uploadLiveAudio(d, pcm, tailMS); err != nil {
+		t.Fatal(err)
 	}
 	ended := time.Now()
 	if mode == "manual" {
@@ -223,6 +230,108 @@ func liveVoiceTurn(t *testing.T, d *device, mode string, pcm []float32, turn int
 			}
 		case <-deadline:
 			t.Fatalf("real cloud timeout: STT=%q reply=%q frames=%d", recognized.String(), reply.String(), frames)
+		}
+	}
+}
+
+// Send a second utterance while real TTS is playing, with no abort, stop or
+// second listen.start. A first-text interruption must precede the second final.
+func liveVoiceInterruption(t *testing.T, d *device, pcm []float32, logPath string) {
+	t.Helper()
+	d.send(t, map[string]any{"type": "listen", "state": "start", "mode": "realtime"})
+	time.Sleep(150 * time.Millisecond)
+	if err := uploadLiveAudio(d, pcm, 2000); err != nil {
+		t.Fatal(err)
+	}
+	callbackCount := func() int {
+		data, err := os.ReadFile(logPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return bytes.Count(data, []byte("ChatSession.OnAsrFirstTextCallback realtime_mode=4"))
+	}
+	deadline := time.After(60 * time.Second)
+	var speechStarted time.Time
+	var interruptedAt time.Time
+	var uploaded <-chan error
+	finals, beforeFrames, afterFrames, callbacksBefore := 0, 0, 0, 0
+	secondReply, secondSignal := false, false
+	for {
+		select {
+		case err := <-uploaded:
+			if err != nil {
+				t.Fatal(err)
+			}
+			uploaded = nil
+		case e := <-d.events:
+			if e.err != nil {
+				t.Fatal(e.err)
+			}
+			if e.typ == "stt" {
+				finals++
+				if e.text == "" {
+					t.Fatal("empty STT")
+				}
+				if finals == 2 && interruptedAt.IsZero() {
+					t.Fatal("second final arrived without first-text playback interruption")
+				}
+			}
+			if e.typ == "tts" && e.state == "sentence_start" && finals >= 2 {
+				secondReply = e.text != ""
+			}
+			if len(e.audio) > 0 {
+				pcmOut := make([]int16, d.outputRate*120/1000)
+				n, err := d.decoder.Decode(e.audio, pcmOut)
+				if err != nil || n == 0 {
+					t.Fatalf("decode real reply: %v", err)
+				}
+				signal := false
+				for _, v := range pcmOut[:n] {
+					if v != 0 {
+						signal = true
+						break
+					}
+				}
+				if interruptedAt.IsZero() {
+					beforeFrames++
+					if speechStarted.IsZero() && signal {
+						if finals != 1 {
+							t.Fatalf("first playback without exactly one STT: %d", finals)
+						}
+						callbacksBefore = callbackCount()
+						speechStarted = time.Now()
+						done := make(chan error, 1)
+						uploaded = done
+						go func() { done <- uploadLiveAudio(d, pcm, 3000) }()
+					}
+				} else if finals >= 2 {
+					afterFrames++
+					secondSignal = secondSignal || signal
+				}
+			}
+			if e.typ != "tts" || e.state != "stop" || speechStarted.IsZero() {
+				continue
+			}
+			if interruptedAt.IsZero() {
+				if e.at.Before(speechStarted) || e.at.Sub(speechStarted) > 4*time.Second || callbackCount() <= callbacksBefore {
+					t.Fatal("could not verify ASR first-text interruption during playback")
+				}
+				interruptedAt = e.at
+				t.Logf("cloud ASR interrupted active TTS after %s, before second STT; abort/stop/restart not sent", e.at.Sub(speechStarted))
+			} else if finals >= 2 && afterFrames > 0 {
+				if !secondReply || !secondSignal {
+					t.Fatal("incomplete reply after interruption")
+				}
+				if uploaded != nil {
+					if err := <-uploaded; err != nil {
+						t.Fatal(err)
+					}
+				}
+				t.Logf("realtime interruption recovery passed: STT=%d first_frames=%d new_reply_frames=%d", finals, beforeFrames, afterFrames)
+				return
+			}
+		case <-deadline:
+			t.Fatalf("realtime interruption timeout: STT=%d frames_before=%d frames_after=%d", finals, beforeFrames, afterFrames)
 		}
 	}
 }

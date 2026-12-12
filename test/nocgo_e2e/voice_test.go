@@ -41,6 +41,7 @@ type cloudFixture struct {
 	capabilityReports atomic.Int64
 	deviceConfig      func(string) map[string]any
 	redactKeys        []string
+	serverLogPath     string
 }
 
 func newCloudFixture(t *testing.T) *cloudFixture {
@@ -349,6 +350,7 @@ func startServer(t *testing.T, f *cloudFixture, options ...serverOptions) string
 	if err != nil {
 		t.Fatal(err)
 	}
+	f.serverLogPath = logFile.Name()
 	ctx, cancel := context.WithCancel(context.Background())
 	args := []string{"-c", configPath, "-manager-enable=false", "-asr-enable=false"}
 	if opts.managerPort > 0 {

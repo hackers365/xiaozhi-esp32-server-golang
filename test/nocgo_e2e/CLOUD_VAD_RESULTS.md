@@ -38,7 +38,12 @@ Windows amd64 Lite 的真实 FunASR → qwen-plus → Qwen Audio TTS 复测结�
 
 共 5 个场景、8 轮通过，完整运行约 94.95 秒。每轮均检查 STT、回复文本、播放结束及下行音频。
 这里的实时监听使用 ASR/LLM/TTS 链路；上表的 Qwen Realtime 为另一条实时语音桥接链路。
-本轮没有测试 FunASR 的真实播放中打断、并发负载或 ARM 设备。
+另外补测了真实播放中再次说话：在第一段非静音 TTS 正在播放时直接上传第二段语音，
+未发送 `abort`、`listen.stop` 或第二次 `listen.start`。
+约 476.8 ms 后，ASR 首字回调触发旧 TTS 停止（早于第二次最终 STT）；
+随后完成第二次识别、新回复及播放结束，收到 298 帧可解码、非静音 Opus。
+该次完整用例约 37.10 秒；476.8 ms 是单次功能观测，不代表延迟基准。
+本轮没有测试并发负载或 ARM 设备。
 
 配置文件 `asr.aliyun_funasr` 或控制台的阿里云 FunASR ASR 配置中开启：
 
@@ -60,7 +65,7 @@ max_sentence_silence: 1300
 ```json
 {
   "Profiles": [
-    { "Name": "服务名称", "Provider": "提供者名称", "Config": {}, "Realtime": false, "Mode": "auto", "Transport": "websocket", "SampleRate": 16000, "Turns": 2 }
+    { "Name": "服务名称", "Provider": "提供者名称", "Config": {}, "Realtime": false, "Mode": "auto", "Transport": "websocket", "SampleRate": 16000, "Turns": 2, "Interrupt": false }
   ],
   "BaselineASR": {},
   "LLM": {},
@@ -70,6 +75,8 @@ max_sentence_silence: 1300
 
 `Config` 为相应提供者的实际配置；`Realtime=true` 走实时语音桥接，`Mode=manual` 仅用于手动链路对照。
 `Transport=mqtt_udp` 测试 MQTT/UDP，其余值使用 WebSocket；`SampleRate` 和 `Turns` 默认分别为 16000、1。
+`Interrupt=true` 且 `Mode=realtime`、`Realtime=false` 时运行播放中语音打断及恢复用例，替代普通多轮测试。
+该用例使用固定较长回复，LLM 的 `max_tokens` 应至少设为 350；同时检查主程序 ASR 首字打断日志，避免将自然播放结束计为打断。
 `BaselineASR`、`LLM`、`TTS` 分别使用 Qwen ASR、OpenAI 兼容 LLM、阿里云 Qwen TTS 配置。
 如要测试自动判停，ASR 配置应申请 `auto_end=true`；这只是测试请求，不能让未适配的提供者自动获得云端 VAD 支持。
 
