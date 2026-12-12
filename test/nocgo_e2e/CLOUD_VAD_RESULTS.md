@@ -7,7 +7,7 @@
 | Qwen ASR `server_vad` | 前轮已通过 | Windows/Linux、WebSocket/MQTT-UDP，详见 ALIYUN_RESULTS.md |
 | Qwen Realtime `server_vad` | 通过 | 真实转写、回复、132 帧非静音且可解码的下行 Opus，24 kHz／2640 ms |
 | Qwen Realtime `smart_turn` | 通过 | 真实转写、回复、136 帧非静音且可解码的下行 Opus，24 kHz／2720 ms |
-| 阿里云 FunASR 云端 VAD | 上游通过；Lite 自动模式失败 | 上游在客户端发送 finish-task **之前**返回 `sentence_end=true`；当前适配层仍统一发送 `IsFinal=false`，未把云端句末转换为会话收尾，最终超时 |
+| 阿里云 FunASR 云端 VAD | 修复后通过 | 云端 `sentence_end=true` 触发 finish-task，收到 task-finished 后提交唯一最终结果；WebSocket 自动/实时多轮、24 kHz 输入、MQTT/UDP 自动多轮均通过 |
 | 阿里云 FunASR 手动模式 | 通过 | 客户端 listen.stop 后完成真实识别、LLM、TTS，35 帧 Opus，16 kHz／2100 ms；该结果不计为云端 VAD 通过 |
 | 豆包流式 ASR | 鉴权／资源权限阻断 | 真实 WebSocket 握手返回 HTTP 403：`[resource_id=volc.bigasr.sauc.duration] requested resource not granted`；无法继续验证 VAD |
 | 讯飞 | 未完成实测 | 未在已查询的历史会话和部署配置中找到可用的 ASR 凭据 |
@@ -16,14 +16,41 @@
 本轮 Qwen Realtime 使用已有部署中的 `qwen-audio-3.1-realtime-plus` 与 `longanqian_v3.1` 音色。
 FunASR、豆包使用已有 ASR 配置；没有通过控制台开通或购买新资源。既有部署服务和数据库未修改。
 
-## FunASR 问题定位
+## FunASR 修复与复测
 
 云端最终识别：`重点呢想谈三个问题，首先呢就是这一轮全球金融动荡的表现。`
 
 直接调用 FunASR WebSocket，持续发送音频和尾部静音，在发送 `finish-task` 前收到 `sentence_end=true`。
-经 Lite 主程序进行相同的自动监听，适配层对 `result-generated` 返回值统一标为中间结果，直到云端请求超时才退出。
-手动模式通过，说明凭据、音频传输、识别和后续回复链路可用，缺口在自动判停事件的应用侧适配。
-本次记录保留失败结论，没有将其改写为支持或跳过。
+此前经 Lite 主程序进行自动监听会超时：适配层将 `result-generated` 统一标为中间结果，未处理句尾事件。
+现已增加 `auto_end` 和 `max_sentence_silence`，在自动结束时使用云端 VAD 断句，并等待任务收尾后提交最终结果。
+发送和接收协程均退出后才允许下轮使用连接，避免上一轮的取消或超时关闭下一轮连接。
+重复句尾、任务收尾期间的迟到结果和心跳不会重复触发回复；空最终结果保留明确原因。
+
+Windows amd64 Lite 的真实 FunASR → qwen-plus → Qwen Audio TTS 复测结果：
+
+| 场景 | 轮数 | 结果 | 每轮可解码、非静音下行 Opus 帧数 |
+| --- | ---: | --- | --- |
+| WebSocket 自动，16 kHz | 2 | 通过，无 listen.stop | 35、35 |
+| WebSocket 自动，24 kHz | 1 | 通过，无 listen.stop | 40 |
+| WebSocket 实时监听，16 kHz | 2 | 通过，无 listen.stop | 35、95 |
+| MQTT/UDP 自动，16 kHz | 2 | 通过，无 listen.stop | 47、40 |
+| WebSocket 手动，16 kHz | 1 | 通过，由 listen.stop 收尾 | 56 |
+
+共 5 个场景、8 轮通过，完整运行约 94.95 秒。每轮均检查 STT、回复文本、播放结束及下行音频。
+这里的实时监听使用 ASR/LLM/TTS 链路；上表的 Qwen Realtime 为另一条实时语音桥接链路。
+本轮没有测试 FunASR 的真实播放中打断、并发负载或 ARM 设备。
+
+配置文件 `asr.aliyun_funasr` 或控制台的阿里云 FunASR ASR 配置中开启：
+
+```yaml
+auto_end: true
+max_sentence_silence: 1300
+```
+
+`max_sentence_silence` 以毫秒为单位，范围 200–6000；未提供时沿用云端默认值 1300。
+旧配置的 `auto_end` 默认仍为 false；Lite 自动/实时监听必须开启该选项。
+控制台已提供“自动结束”和“断句静音时间”设置。
+参数语义见[阿里云客户端事件文档](https://docs.modelstudio.console.alibabacloud.com/zh/model-studio/fun-asr-client-events)。
 
 ## 复现入口
 
@@ -33,7 +60,7 @@ FunASR、豆包使用已有 ASR 配置；没有通过控制台开通或购买新
 ```json
 {
   "Profiles": [
-    { "Name": "服务名称", "Provider": "提供者名称", "Config": {}, "Realtime": false, "Mode": "auto" }
+    { "Name": "服务名称", "Provider": "提供者名称", "Config": {}, "Realtime": false, "Mode": "auto", "Transport": "websocket", "SampleRate": 16000, "Turns": 2 }
   ],
   "BaselineASR": {},
   "LLM": {},
@@ -42,6 +69,7 @@ FunASR、豆包使用已有 ASR 配置；没有通过控制台开通或购买新
 ```
 
 `Config` 为相应提供者的实际配置；`Realtime=true` 走实时语音桥接，`Mode=manual` 仅用于手动链路对照。
+`Transport=mqtt_udp` 测试 MQTT/UDP，其余值使用 WebSocket；`SampleRate` 和 `Turns` 默认分别为 16000、1。
 `BaselineASR`、`LLM`、`TTS` 分别使用 Qwen ASR、OpenAI 兼容 LLM、阿里云 Qwen TTS 配置。
 如要测试自动判停，ASR 配置应申请 `auto_end=true`；这只是测试请求，不能让未适配的提供者自动获得云端 VAD 支持。
 

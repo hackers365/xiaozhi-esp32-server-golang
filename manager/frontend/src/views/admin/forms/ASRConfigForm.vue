@@ -130,6 +130,15 @@
       <el-form-item label="去口头语" prop="aliyun_funasr.disfluency_removal_enabled">
         <el-switch v-model="model.aliyun_funasr.disfluency_removal_enabled" />
       </el-form-item>
+      <el-form-item label="自动结束" prop="aliyun_funasr.auto_end">
+        <el-switch v-model="model.aliyun_funasr.auto_end" />
+        <div style="color: #909399; font-size: 12px; margin-top: 4px;">
+          使用云端 VAD 判断一句话结束，适用于自动监听和实时打断。
+        </div>
+      </el-form-item>
+      <el-form-item v-if="model.aliyun_funasr?.auto_end" label="断句静音时间(毫秒)" prop="aliyun_funasr.max_sentence_silence">
+        <el-input-number v-model="model.aliyun_funasr.max_sentence_silence" :min="200" :max="6000" :step="100" style="width: 100%" />
+      </el-form-item>
       <el-form-item label="超时时间(秒)" prop="aliyun_funasr.timeout">
         <el-input-number v-model="model.aliyun_funasr.timeout" :min="1" style="width: 100%" />
       </el-form-item>
@@ -297,6 +306,8 @@ const ASR_PROVIDER_DEFAULTS = {
       language_hints: ['zh'],
       vocabulary_id: '',
       disfluency_removal_enabled: false,
+      auto_end: false,
+      max_sentence_silence: 1300,
       timeout: 30
     }
   },

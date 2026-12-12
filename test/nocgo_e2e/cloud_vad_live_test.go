@@ -17,6 +17,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
 	"xiaozhi-esp32-server-golang/internal/domain/asr/aliyun_funasr"
+	"xiaozhi-esp32-server-golang/internal/util"
 )
 
 // Explicitly selected, billable tests. Keep credentials outside the repository.
@@ -24,6 +25,8 @@ func TestCloudVADLive(t *testing.T) {
 	var config struct {
 		Profiles []struct {
 			Name, Provider, Mode string
+			Transport            string
+			SampleRate, Turns    int
 			Config               map[string]any
 			Realtime             bool
 		}
@@ -84,14 +87,30 @@ func TestCloudVADLive(t *testing.T) {
 				}
 				return result
 			}
-			url := startServer(t, f)
-			d := connectDevice(t, url, "cloud-vad-"+profile.Name, 16000)
+			url := startServer(t, f, serverOptions{mqtt: profile.Transport == "mqtt_udp"})
+			rate := profile.SampleRate
+			if rate == 0 {
+				rate = 16000
+			}
+			var d *device
+			if profile.Transport == "mqtt_udp" {
+				d = connectMQTTDevice(t, url, "cloud-vad-"+profile.Name, rate)
+			} else {
+				d = connectDevice(t, url, "cloud-vad-"+profile.Name, rate)
+			}
 			mode := profile.Mode
 			if mode == "" {
 				mode = "auto"
 			}
 			t.Logf("provider=%s realtime=%v listen=%s client_stop=%v", profile.Provider, profile.Realtime, mode, mode == "manual")
-			liveVoiceTurn(t, d, mode, audio, 0)
+			turns := profile.Turns
+			if turns == 0 {
+				turns = 1
+			}
+			input := util.ResampleLinearFloat32(audio, 16000, rate)
+			for turn := 0; turn < turns; turn++ {
+				liveVoiceTurn(t, d, mode, input, turn)
+			}
 			if f.asrBytes.Load() != 0 || f.llmCalls.Load() != 0 || f.ttsCalls.Load() != 0 {
 				t.Fatal("unexpected simulated cloud request")
 			}

@@ -90,6 +90,8 @@ jobs:
           echo "CGO_CFLAGS=-O2 -I$RUNNER_TEMP/onnxruntime-linux-x64-1.21.0/include" >> "$GITHUB_ENV"
       - name: Build with CGO
         run: make build cgo_enable=1 OS=linux ARCH=amd64
+      - name: Check FunASR task concurrency
+        run: go test -mod=readonly -race -count=1 -timeout=60s ./internal/domain/asr/aliyun_funasr
 
   docker:
     runs-on: ubuntu-latest

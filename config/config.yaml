@@ -158,6 +158,8 @@ asr:
     language_hints: ["zh"]
     vocabulary_id: ""
     disfluency_removal_enabled: false
+    auto_end: false        # true: cloud VAD ends automatic/realtime listening
+    max_sentence_silence: 1300 # cloud VAD silence threshold, 200-6000 ms
     timeout: 30
 
   # Doubao ASR config

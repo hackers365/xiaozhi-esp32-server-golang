@@ -45,6 +45,9 @@ func NewAliyunFunASR(config Config) (*AliyunFunASR, error) {
 		return nil, fmt.Errorf("aliyun funasr only supports 16000 sample_rate")
 	}
 	config.Format = format
+	if config.MaxSentenceSilence != 0 && (config.MaxSentenceSilence < 200 || config.MaxSentenceSilence > 6000) {
+		return nil, fmt.Errorf("max_sentence_silence must be 200-6000 ms")
+	}
 
 	return &AliyunFunASR{
 		config: config,
@@ -119,9 +122,14 @@ func (a *AliyunFunASR) StreamingRecognize(ctx context.Context, audioStream <-cha
 				VocabularyID:               a.config.VocabularyID,
 				DisfluencyRemovalEnabled:   a.config.DisfluencyRemovalEnabled,
 				SemanticPunctuationEnabled: a.config.SemanticPunctuationEnabled,
+				MaxSentenceSilence:         a.config.MaxSentenceSilence,
 			},
 			Input: Input{},
 		},
+	}
+	// Automatic listening needs a VAD boundary rather than semantic punctuation.
+	if a.config.AutoEnd {
+		runCmd.Payload.Parameters.SemanticPunctuationEnabled = false
 	}
 
 	runCmdBytes, err := json.Marshal(runCmd)
@@ -138,6 +146,8 @@ func (a *AliyunFunASR) StreamingRecognize(ctx context.Context, audioStream <-cha
 	resultChan := make(chan types.StreamingResult, 20)
 	taskStarted := make(chan struct{})
 	done := make(chan struct{})
+	senderDone := make(chan struct{})
+	sentenceEnded := make(chan struct{})
 	var startOnce sync.Once
 
 	var lastTextMu sync.Mutex
@@ -173,6 +183,7 @@ func (a *AliyunFunASR) StreamingRecognize(ctx context.Context, audioStream <-cha
 	go func() {
 		defer close(done)
 		defer close(resultChan)
+		ending := false
 		for {
 			_, message, err := conn.ReadMessage()
 			if err != nil {
@@ -201,7 +212,19 @@ func (a *AliyunFunASR) StreamingRecognize(ctx context.Context, audioStream <-cha
 				if event.Payload.Output.Sentence.Heartbeat {
 					continue
 				}
+				if ending {
+					continue
+				}
 				text := event.Payload.Output.Sentence.Text
+				if a.config.AutoEnd && event.Payload.Output.Sentence.SentenceEnd {
+					lastTextMu.Lock()
+					lastText = text
+					lastTextMu.Unlock()
+					// Stop this task once, then wait for task-finished before releasing it.
+					ending = true
+					close(sentenceEnded)
+					continue
+				}
 				if text != "" {
 					lastTextMu.Lock()
 					lastText = text
@@ -249,11 +272,13 @@ func (a *AliyunFunASR) StreamingRecognize(ctx context.Context, audioStream <-cha
 
 	go func() {
 		<-done
+		<-senderDone
 		unlock()
 	}()
 
 	// Sender
 	go func() {
+		defer close(senderDone)
 		waitTimeout := a.config.Timeout
 		if waitTimeout <= 0 {
 			waitTimeout = 10 * time.Second
@@ -262,6 +287,9 @@ func (a *AliyunFunASR) StreamingRecognize(ctx context.Context, audioStream <-cha
 		select {
 		case <-taskStarted:
 			timer.Stop()
+		case <-done:
+			timer.Stop()
+			return
 		case <-timer.C:
 			sendErrMu.Lock()
 			sendErr = fmt.Errorf("wait task-started timeout after %s", waitTimeout)
@@ -276,8 +304,40 @@ func (a *AliyunFunASR) StreamingRecognize(ctx context.Context, audioStream <-cha
 			return
 		}
 
+		finish := func() {
+			finishCmd := Event{Header: Header{Action: "finish-task", TaskID: taskID, Streaming: "duplex"}, Payload: Payload{Input: Input{}}}
+			data, _ := json.Marshal(finishCmd)
+			if err := conn.WriteMessage(websocket.TextMessage, data); err != nil {
+				a.invalidateConn()
+				return
+			}
+			finishWait := a.config.Timeout
+			if finishWait <= 0 {
+				finishWait = 10 * time.Second
+			}
+			timer := time.NewTimer(finishWait)
+			defer timer.Stop()
+			select {
+			case <-done:
+			case <-ctx.Done():
+				a.invalidateConn()
+			case <-timer.C:
+				a.invalidateConn()
+			}
+		}
 		for {
 			select {
+			case <-sentenceEnded:
+				finish()
+				return
+			default:
+			}
+			select {
+			case <-done:
+				return
+			case <-sentenceEnded:
+				finish()
+				return
 			case <-ctx.Done():
 				sendErrMu.Lock()
 				sendErr = ctx.Err()
@@ -286,35 +346,7 @@ func (a *AliyunFunASR) StreamingRecognize(ctx context.Context, audioStream <-cha
 				return
 			case pcm, ok := <-audioStream:
 				if !ok {
-					finishCmd := Event{
-						Header: Header{
-							Action:    "finish-task",
-							TaskID:    taskID,
-							Streaming: "duplex",
-						},
-						Payload: Payload{Input: Input{}},
-					}
-					if bytes, err := json.Marshal(finishCmd); err == nil {
-						_ = conn.WriteMessage(websocket.TextMessage, bytes)
-					}
-					finishWait := a.config.Timeout
-					if finishWait <= 0 {
-						finishWait = 10 * time.Second
-					}
-					timer := time.NewTimer(finishWait)
-					select {
-					case <-done:
-					case <-ctx.Done():
-						a.invalidateConn()
-					case <-timer.C:
-						a.invalidateConn()
-					}
-					if !timer.Stop() {
-						select {
-						case <-timer.C:
-						default:
-						}
-					}
+					finish()
 					return
 				}
 				audioBytes := float32SliceToBytes(pcm)
