@@ -22,11 +22,11 @@
 CGO_ENABLED=0 go test -mod=readonly -tags e2e -count=1 -timeout=5m -v ./test/nocgo_e2e
 ```
 
-默认从当前源码构建主程序；也可以测试已打包的无 CGO 产物。
+默认从当前源码构建主程序；也可以测试已打包的 Lite（无 CGO）产物。以下打包产物示例假定构建时指定 `VERSION=v1.0.0`。
 `NOCGO_E2E_SERVER` 支持绝对路径或相对仓库根目录的路径：
 
 ```sh
-CGO_ENABLED=0 NOCGO_E2E_SERVER=dist/linux-amd64/xiaozhi-server-linux-amd64-nocgo/xiaozhi_server \
+CGO_ENABLED=0 NOCGO_E2E_SERVER=dist/linux-amd64/xiaozhi_server-linux-amd64-v1.0.0-lite/xiaozhi_server \
   go test -mod=readonly -tags e2e -count=1 -timeout=5m -v ./test/nocgo_e2e
 ```
 
@@ -34,7 +34,7 @@ PowerShell 示例：
 
 ```powershell
 $env:CGO_ENABLED = '0'
-$env:NOCGO_E2E_SERVER = 'dist/windows-amd64/xiaozhi-server-windows-amd64-nocgo/xiaozhi_server.exe'
+$env:NOCGO_E2E_SERVER = 'dist/windows-amd64/xiaozhi_server-windows-amd64-v1.0.0-lite/xiaozhi_server.exe'
 go test -mod=readonly -tags e2e -count=1 -timeout=5m -v ./test/nocgo_e2e
 ```
 

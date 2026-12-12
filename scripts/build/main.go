@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 )
@@ -40,6 +41,17 @@ func main() {
 		run(env, "go", "test", "-mod=readonly", "./scripts/build", "./internal/buildinfo", "./internal/domain/vad", "./internal/domain/asr/aliyun_qwen3", "./internal/domain/config/manager", "./internal/util", "./internal/app/server/chat")
 		runAt("manager/backend", env, "go", "test", "./controllers", "./services/runtimecapabilities")
 		return
+	}
+	version := os.Getenv("VERSION")
+	if version == "" {
+		if out, err := exec.Command("git", "describe", "--always", "--dirty").Output(); err == nil {
+			version = strings.TrimSpace(string(out))
+		} else {
+			version = "dev"
+		}
+	}
+	if !regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+-]*$`).MatchString(version) {
+		log.Fatal("VERSION must contain only letters, digits, dots, underscores, plus signs and hyphens")
 	}
 	// Frontend compilation runs on the host before embedding its output.
 	npm := "npm"
@@ -76,18 +88,27 @@ func main() {
 		targets = [][2]string{{"windows", "amd64"}, {"windows", "arm64"}, {"linux", "amd64"}, {"linux", "arm64"}, {"darwin", "amd64"}, {"darwin", "arm64"}}
 	}
 	for _, target := range targets {
-		build(target[0], target[1], *cgo)
+		build(target[0], target[1], *cgo, version)
 	}
 }
 
-func build(platform, arch, cgo string) {
-	mode := "nocgo"
+func packageName(platform, arch, version, cgo string) string {
+	if platform == "darwin" {
+		platform = "macos"
+	}
+	name := "xiaozhi_server-" + platform + "-" + arch + "-" + version
+	if cgo == "0" {
+		name += "-lite"
+	}
+	return name
+}
+
+func build(platform, arch, cgo, version string) {
 	tags := "manager embed_ui"
 	if cgo == "1" {
-		mode = "cgo"
 		tags += " asr_server"
 	}
-	name := "xiaozhi-server-" + platform + "-" + arch + "-" + mode
+	name := packageName(platform, arch, version, cgo)
 	dir := filepath.Join("dist", platform+"-"+arch, name)
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		log.Fatal(err)
@@ -97,17 +118,6 @@ func build(platform, arch, cgo string) {
 		bin += ".exe"
 	}
 	env := append(os.Environ(), "CGO_ENABLED="+cgo, "GOOS="+platform, "GOARCH="+arch)
-	version := os.Getenv("VERSION")
-	if version == "" {
-		if out, err := exec.Command("git", "describe", "--always", "--dirty").Output(); err == nil {
-			version = strings.TrimSpace(string(out))
-		} else {
-			version = "dev"
-		}
-	}
-	if strings.ContainsAny(version, " \t\r\n") {
-		log.Fatal("VERSION must not contain whitespace")
-	}
 	run(env, "go", "build", "-mod=readonly", "-trimpath", "-tags", tags, "-ldflags", "-s -w -X xiaozhi-esp32-server-golang/internal/buildinfo.Version="+version, "-o", filepath.Join(dir, bin), "./cmd/server")
 	metadata, err := json.MarshalIndent(map[string]interface{}{"version": version, "os": platform, "arch": arch, "cgo_enabled": cgo == "1"}, "", "  ")
 	if err != nil {

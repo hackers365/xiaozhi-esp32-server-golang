@@ -26,13 +26,22 @@ make release cgo_enable=0
 make test cgo_enable=0
 ```
 
-`build` 自动构建前端并将 Manager 和前端嵌入主程序。产物位于 `dist/<os>-<arch>/xiaozhi-server-<os>-<arch>-cgo/` 或对应的 `-nocgo/` 目录。设置 `VERSION` 可指定构建版本，默认使用 Git 提交描述。通过 `xiaozhi_server -version` 和包内 `build-info.json` 查看版本。
+`build` 自动构建前端并将 Manager 和前端嵌入主程序。`cgo_enable=1` 保持原有版本的发布名称，`cgo_enable=0` 生成新增的 **Lite** 版本。设置 `VERSION` 可指定构建版本，默认使用 Git 提交描述。通过 `xiaozhi_server -version` 和包内 `build-info.json` 查看版本。
+
+例如 `make build cgo_enable=0 OS=linux ARCH=amd64 VERSION=v1.2.3` 输出：
+
+```text
+dist/linux-amd64/xiaozhi_server-linux-amd64-v1.2.3-lite/
+dist/xiaozhi_server-linux-amd64-v1.2.3-lite.zip
+```
+
+相同版本的 `cgo_enable=1` 包名为 `xiaozhi_server-linux-amd64-v1.2.3.zip`，不增加 `-cgo` 后缀。macOS 发布名沿用 `macos`，Make 的 `OS` 参数仍使用 Go 的 `darwin`。
 
 `cgo_enable=0` 使用纯 Go Opus，排除本地 VAD 和内嵌 ASR/声纹服务，保留云端与远程语音接口。自动监听需要支持云端判停的 ASR，例如 Qwen3 ASR 的 `auto_end: true`。Qwen Realtime 可选择 `server_vad` 或 `smart_turn`，手动提交音频也可使用。
 
 `cgo_enable=1` 编入本地 VAD 和内嵌语音服务。需要目标平台的 C/C++ 工具链、ONNX Runtime 头文件和库。按下文配置 `CC`、`CGO_CFLAGS`、`CGO_LDFLAGS`，Make 会继承这些变量。发布包收集所选原生后端及已配置链接目录中的动态库，目标系统仍需安装本地推理所需的系统运行库。
 
-`release cgo_enable=0` 构建 Windows、Linux、macOS 的 amd64 和 arm64 六个目标并生成 ZIP。启用 CGO 的 `release` 构建指定的 OS/ARCH，默认使用本机平台。
+`release cgo_enable=0` 构建 Windows、Linux、macOS 的 amd64 和 arm64 六个 Lite ZIP。启用 CGO 的 `release` 构建指定的 OS/ARCH，默认使用本机平台。标签发布保留原有四个 CGO 包（Windows/Linux amd64、macOS amd64/arm64），额外附加六个 Lite 包。
 
 控制台根据音频主程序的构建能力隐藏本地 VAD 入口，并禁用相关打断选项。独立部署的控制台通过已认证的主程序 WebSocket 连接获取能力。多个主程序混合部署时，本地 VAD 仅在所有连接均支持时开放。声纹功能按配置的远程服务健康状态显示。
 
@@ -41,8 +50,11 @@ make test cgo_enable=0
 关闭 CGO 的多架构 Docker 构建可使用：
 
 ```bash
-docker buildx build --platform linux/amd64,linux/arm64 -f docker/Dockerfile.nocgo -t xiaozhi-server:nocgo .
+docker buildx build --platform linux/amd64,linux/arm64 -f docker/Dockerfile.lite -t xiaozhi-server:lite .
 ```
+
+原有 Docker 镜像标签保持不变；新增 Lite 发布标签为 `<版本>-lite`、`<提交>-lite` 和 `latest-lite`。
+Lite 包在原有 GitHub Release 创建成功后单独追加，Lite 构建失败不阻塞原有 CGO 发布。
 
 GitHub Actions 的 `Check CGO build options` 工作流验证两种 CGO 选项以及六个无 CGO 目标。
 

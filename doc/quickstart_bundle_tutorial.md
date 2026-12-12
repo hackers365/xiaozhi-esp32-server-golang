@@ -6,11 +6,26 @@
 
 | 平台 | 文件名 |
 |-----|-------|
-| Windows | `xiaozhi-server-windows-xxx.zip` |
-| Linux | `xiaozhi-server-linux-xxx.tar.gz` |
-| macOS | `xiaozhi-server-macos-xxx.tar.gz` |
+| Windows amd64 | `xiaozhi_server-windows-amd64-<版本>.zip` |
+| Linux amd64 | `xiaozhi_server-linux-amd64-<版本>.zip` |
+| macOS Intel / Apple Silicon | `xiaozhi_server-macos-amd64-<版本>.zip` / `xiaozhi_server-macos-arm64-<版本>.zip` |
+
+以上为原有 CGO 版本，发布名称保持不变。新增 Lite 版本使用相同名称加 `-lite` 后缀，例如 `xiaozhi_server-linux-amd64-<版本>-lite.zip`；Lite 提供 Windows、Linux、macOS 的 amd64/arm64 六个目标。
+Lite 无需 CGO 和本地推理运行库，使用云端 ASR/TTS、云端 VAD 或手动监听；原有版本继续提供本地 VAD 和内嵌语音服务。
 
 ---
+
+## Lite 启动
+
+解压 Lite 包后，配置根目录的 `main_config.yaml` 和 `manager.json`。Windows 双击 `start.bat`，Linux/macOS 执行：
+
+```bash
+./start.sh
+```
+
+Lite 不需要安装下面 CGO 版本使用的本地推理库。主程序已内嵌控制台前后端，云端语音服务仍需填写有效凭据。
+
+以下为原有 CGO 包的部署说明。
 
 ## 解压与目录结构
 
