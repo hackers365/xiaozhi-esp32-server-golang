@@ -56,6 +56,12 @@ jobs:
       - name: Test host build
         if: (matrix.os == 'linux' && matrix.arch == 'amd64') || (matrix.os == 'windows' && matrix.arch == 'amd64') || matrix.os == 'darwin'
         run: make test cgo_enable=0
+      - name: End-to-end voice test of packaged binary
+        if: (matrix.os == 'linux' && matrix.arch == 'amd64') || (matrix.os == 'windows' && matrix.arch == 'amd64') || matrix.os == 'darwin'
+        env:
+          CGO_ENABLED: '0'
+          NOCGO_E2E_SERVER: dist/${{ matrix.os }}-${{ matrix.arch }}/xiaozhi-server-${{ matrix.os }}-${{ matrix.arch }}-nocgo/xiaozhi_server${{ matrix.os == 'windows' && '.exe' || '' }}
+        run: go test -mod=readonly -tags e2e -count=1 -timeout=5m -v ./test/nocgo_e2e
       - uses: actions/upload-artifact@v4
         with:
           name: xiaozhi-server-${{ matrix.os }}-${{ matrix.arch }}-nocgo
