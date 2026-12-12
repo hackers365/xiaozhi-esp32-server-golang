@@ -197,16 +197,8 @@ func (a *AliyunQwen3ASR) StreamingRecognize(ctx context.Context, audioStream <-c
 
 	ensureConnection := func() error {
 		connectOnce.Do(func() {
-			a.connMu.Lock()
-			existing := a.conn
-			a.connMu.Unlock()
-			if existing != nil {
-				log.Debugf("[aliyun_qwen3] reuse websocket connection")
-				conn = existing
-				close(connectReady)
-				return
-			}
-
+			// session.finish terminates the cloud recognition session. A pooled
+			// provider can serve another task, but its completed socket cannot.
 			log.Debugf("[aliyun_qwen3] connecting to: %s", wsURL)
 			dialConn, _, dialErr := a.dialer.DialContext(ctx, wsURL, header)
 			if dialErr != nil {
@@ -363,9 +355,11 @@ func (a *AliyunQwen3ASR) StreamingRecognize(ctx context.Context, audioStream <-c
 				// Session finished.
 				log.Debugf("[aliyun_qwen3] session.finished received")
 				sessionFinished = true
+				a.resetConn(conn)
 				return
 
 			case "error":
+				a.resetConn(conn)
 				// Error event.
 				errMsg := "unknown error"
 				if event.Error != nil {

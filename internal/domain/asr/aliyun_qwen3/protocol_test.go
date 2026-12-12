@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -25,6 +26,75 @@ func TestServerEventUnmarshalConversationItemCreatedStringID(t *testing.T) {
 	}
 	if event.Item.ID != "item_123" {
 		t.Fatalf("expected string item id, got %q", event.Item.ID)
+	}
+}
+
+func TestStreamingRecognizeRedialsAfterFinishedSession(t *testing.T) {
+	var connections atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		conn, err := (&websocket.Upgrader{}).Upgrade(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		connections.Add(1)
+		finished := false
+		for {
+			var event ClientEvent
+			if conn.ReadJSON(&event) != nil {
+				return
+			}
+			if finished {
+				_ = conn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(1007, "recognition session already finished"), time.Now().Add(time.Second))
+				return
+			}
+			switch event.Type {
+			case "session.update":
+				_ = conn.WriteJSON(ServerEvent{Type: "session.updated"})
+			case "input_audio_buffer.commit":
+				_ = conn.WriteJSON(ServerEvent{Type: "input_audio_buffer.committed"})
+				_ = conn.WriteJSON(ServerEvent{Type: "conversation.item.input_audio_transcription.completed", Transcript: "测试"})
+			case "session.finish":
+				finished = true
+				_ = conn.WriteJSON(ServerEvent{Type: "session.finished"})
+			}
+		}
+	}))
+	defer server.Close()
+	engine, err := NewAliyunQwen3ASR(Config{APIKey: "test-key", WsURL: "ws" + strings.TrimPrefix(server.URL, "http"), Model: "qwen3-asr-flash-realtime", Format: "pcm", SampleRate: 16000, Language: "zh", Timeout: time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer engine.Close()
+	for turn := 0; turn < 2; turn++ {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		audio := make(chan []float32, 1)
+		audio <- []float32{0.1, 0.2}
+		close(audio)
+		results, err := engine.StreamingRecognize(ctx, audio)
+		if err != nil {
+			cancel()
+			t.Fatal(err)
+		}
+		text := ""
+		for result := range results {
+			if result.Error != nil {
+				cancel()
+				t.Fatalf("turn %d: %v", turn+1, result.Error)
+			}
+			if result.IsFinal {
+				text = result.Text
+			}
+		}
+		// Keep the previous context alive until the second recognition starts:
+		// the old cancellation watcher must not hide a completed-socket reuse.
+		t.Cleanup(cancel)
+		if text != "测试" {
+			t.Fatalf("turn %d: final text=%q", turn+1, text)
+		}
+	}
+	if got := connections.Load(); got != 2 {
+		t.Fatalf("connections=%d, want one fresh socket per recognition", got)
 	}
 }
 

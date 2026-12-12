@@ -16,7 +16,7 @@ type AliyunQwen3Adapter struct {
 // NewAliyunQwen3Adapter creates the adapter.
 func NewAliyunQwen3Adapter(config map[string]interface{}) (AsrProvider, error) {
 	aliyunConfig := aliyun_qwen3.ConfigFromMap(config)
-	log.Log().Infof("aliyun qwen3 asr config: %+v", aliyunConfig)
+	log.Log().Infof("aliyun qwen3 asr: model=%s sample_rate=%d auto_end=%t", aliyunConfig.Model, aliyunConfig.SampleRate, aliyunConfig.AutoEnd)
 
 	engine, err := aliyun_qwen3.NewAliyunQwen3ASR(aliyunConfig)
 	if err != nil {

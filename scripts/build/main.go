@@ -37,7 +37,7 @@ func main() {
 	}
 	if *action == "test" {
 		env := append(os.Environ(), "CGO_ENABLED="+*cgo)
-		run(env, "go", "test", "-mod=readonly", "./scripts/build", "./internal/buildinfo", "./internal/domain/vad", "./internal/domain/config/manager", "./internal/util", "./internal/app/server/chat")
+		run(env, "go", "test", "-mod=readonly", "./scripts/build", "./internal/buildinfo", "./internal/domain/vad", "./internal/domain/asr/aliyun_qwen3", "./internal/domain/config/manager", "./internal/util", "./internal/app/server/chat")
 		runAt("manager/backend", env, "go", "test", "./controllers", "./services/runtimecapabilities")
 		return
 	}
