@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -127,7 +128,11 @@ func liveVoiceTurn(t *testing.T, d *device, mode string, pcm []float32, turn int
 	}
 	frame := make([]int16, d.rate/50)
 	packet := make([]byte, 2000)
-	for offset := 0; offset < len(pcm)+d.rate; offset += len(frame) {
+	tailMS, err := strconv.Atoi(liveEnv("CLOUD_VAD_TAIL_SILENCE_MS", "1000"))
+	if err != nil || tailMS < 0 || tailMS > 10000 {
+		t.Fatal("invalid CLOUD_VAD_TAIL_SILENCE_MS")
+	}
+	for offset := 0; offset < len(pcm)+d.rate*tailMS/1000; offset += len(frame) {
 		for i := range frame {
 			frame[i] = 0
 			if offset+i < len(pcm) {
@@ -147,7 +152,11 @@ func liveVoiceTurn(t *testing.T, d *device, mode string, pcm []float32, turn int
 	if mode == "manual" {
 		d.send(t, map[string]any{"type": "listen", "state": "stop", "mode": mode})
 	}
-	deadline := time.After(90 * time.Second)
+	wait, err := time.ParseDuration(liveEnv("CLOUD_VAD_REPLY_TIMEOUT", "90s"))
+	if err != nil || wait <= 0 {
+		t.Fatal("invalid CLOUD_VAD_REPLY_TIMEOUT")
+	}
+	deadline := time.After(wait)
 	var recognized, reply strings.Builder
 	var output []int16
 	frames := 0

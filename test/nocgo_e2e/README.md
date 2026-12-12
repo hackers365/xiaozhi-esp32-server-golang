@@ -47,6 +47,7 @@ CI 在 Linux amd64、Windows amd64、macOS amd64/arm64 的原生 runner 上运�
 ## 真实阿里云测试入口
 
 Windows amd64、Linux amd64 的真实服务验证结果见 [ALIYUN_RESULTS.md](ALIYUN_RESULTS.md)。
+其他已配置服务的云端判停探测、失败原因及阻塞项见 [CLOUD_VAD_RESULTS.md](CLOUD_VAD_RESULTS.md)。
 
 单独启用 `aliyun_live` tag 后，`TestAliyunLive` 使用真实百炼 ASR、LLM 和 TTS；设备配置与控制面仍由本地服务提供。
 输入为仓库自带的约 5 秒中文语音样本，覆盖 WebSocket 手动/自动/实时、24 kHz 输入和 MQTT/UDP，共 8 轮对话。
