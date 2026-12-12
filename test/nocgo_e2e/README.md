@@ -43,3 +43,28 @@ go test -mod=readonly -tags e2e -count=1 -timeout=5m -v ./test/nocgo_e2e
 CI 在 Linux amd64、Windows amd64、macOS amd64/arm64 的原生 runner 上运行打包产物测试；Linux/Windows arm64 仅交叉构建。
 
 真实云服务调用和 ESP32 实机联调仍需配置有效服务凭据及设备后另外执行，不能由上述模拟协议测试替代。
+
+## 真实阿里云测试入口
+
+Windows amd64、Linux amd64 的真实服务验证结果见 [ALIYUN_RESULTS.md](ALIYUN_RESULTS.md)。
+
+单独启用 `aliyun_live` tag 后，`TestAliyunLive` 使用真实百炼 ASR、LLM 和 TTS；设备配置与控制面仍由本地服务提供。
+输入为仓库自带的约 5 秒中文语音样本，覆盖 WebSocket 手动/自动/实时、24 kHz 输入和 MQTT/UDP，共 8 轮对话。
+检查真实识别文本、回复文字、播放结束以及下行 Opus 可解码且非静音；可将返回语音保存为 WAV。
+该入口需要有效凭据，会产生真实 API 调用费用，普通 CI 不启用。
+
+```powershell
+$env:CGO_ENABLED = '0'
+$env:DASHSCOPE_API_KEY_FILE = 'C:/path/to/bailian-key.txt' # 纯文本 Key 文件，勿放入仓库
+$env:ALIYUN_REGION = 'beijing' # 或 singapore，必须与 Key 一致
+$env:ALIYUN_E2E_OUTPUT_DIR = 'C:/path/to/test-audio'
+go test -mod=readonly -tags 'e2e aliyun_live' -run '^TestAliyunLive$' -count=1 -timeout=10m -v ./test/nocgo_e2e
+```
+
+也可直接使用 `DASHSCOPE_API_KEY`。控制台提供工作空间专属地址时，设置 `DASHSCOPE_BASE_URL` 为官方 HTTPS OpenAI 兼容 API 基础地址（含 `/compatible-mode/v1`）。
+模型可通过 `ALIYUN_ASR_MODEL`、`ALIYUN_LLM_MODEL`、`ALIYUN_TTS_MODEL`、`ALIYUN_TTS_VOICE` 覆盖；默认分别为 `qwen3-asr-flash-realtime`、`qwen-plus`、`qwen3-tts-flash`、`Cherry`。
+指定 `NOCGO_E2E_SERVER` 可测试已有无 CGO 产物；否则从当前源码构建。自定义输入 WAV 使用绝对路径 `ALIYUN_E2E_WAV`，要求单声道 PCM16、长度不超过 15 秒。
+
+输出中的 `upload_end_to_first_audio` 以所有上行音频（含尾部静音）发送完毕为零点。
+自动/实时模式可在上传结束前收到回复音频，因此该值可能为负，不能直接当作云服务响应延迟或性能基准。
+实时模式会等待继续发言取消旧回复后的最终播放结束，不把中间的 `tts.stop` 当作测试结束。

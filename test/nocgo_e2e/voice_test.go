@@ -39,6 +39,8 @@ type cloudFixture struct {
 	slowTTS           atomic.Bool
 	ttsCancelled      atomic.Int64
 	capabilityReports atomic.Int64
+	deviceConfig      func(string) map[string]any
+	redactKeys        []string
 }
 
 func newCloudFixture(t *testing.T) *cloudFixture {
@@ -106,6 +108,10 @@ func (f *cloudFixture) serveHTTP(w http.ResponseWriter, r *http.Request) {
 	case "/api/system/configs":
 		jsonResponse(w, map[string]any{"data": map[string]any{}})
 	case "/api/configs":
+		if f.deviceConfig != nil {
+			jsonResponse(w, map[string]any{"data": f.deviceConfig(r.URL.Query().Get("device_id"))})
+			return
+		}
 		auto := !strings.Contains(r.URL.Query().Get("device_id"), "manual")
 		jsonResponse(w, map[string]any{"data": map[string]any{
 			"asr":    configItem("aliyun_qwen3", map[string]any{"api_key": "fixture", "ws_url": strings.Replace(f.server.URL, "http://", "ws://", 1) + "/asr", "model": "fixture", "sample_rate": 16000, "format": "pcm", "auto_end": auto}),
@@ -380,6 +386,11 @@ func startServer(t *testing.T, f *cloudFixture, options ...serverOptions) string
 		logFile.Close()
 		if t.Failed() {
 			out, _ := os.ReadFile(logFile.Name())
+			for _, key := range f.redactKeys {
+				if key != "" {
+					out = bytes.ReplaceAll(out, []byte(key), []byte("[REDACTED]"))
+				}
+			}
 			if len(out) > 100000 {
 				out = out[len(out)-100000:]
 			}
@@ -396,7 +407,14 @@ func startServer(t *testing.T, f *cloudFixture, options ...serverOptions) string
 		conn, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", port), 200*time.Millisecond)
 		if err == nil {
 			conn.Close()
-			return fmt.Sprintf("ws://127.0.0.1:%d/xiaozhi/v1/", port)
+			url := fmt.Sprintf("ws://127.0.0.1:%d/xiaozhi/v1/", port)
+			if opts.mqtt {
+				// The device socket starts before the background MQTT adapter has
+				// necessarily subscribed. Probe with a separate device so startup
+				// packet loss cannot consume the first voice case's hello.
+				connectMQTTDevice(t, url, "startup-probe", 16000, true)
+			}
+			return url
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
@@ -406,6 +424,7 @@ func startServer(t *testing.T, f *cloudFixture, options ...serverOptions) string
 
 type deviceEvent struct {
 	typ, state, text string
+	at               time.Time
 	outputRate       int
 	audio            []byte
 	err              error
@@ -436,7 +455,7 @@ func connectDevice(t *testing.T, url, mode string, rate int) *device {
 	go func() {
 		for {
 			kind, p, err := c.ReadMessage()
-			e := deviceEvent{err: err}
+			e := deviceEvent{err: err, at: time.Now()}
 			if kind == websocket.BinaryMessage {
 				e.audio = p
 			} else {

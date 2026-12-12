@@ -20,7 +20,7 @@ import (
 	"xiaozhi-esp32-server-golang/internal/codec/opus"
 )
 
-func connectMQTTDevice(t *testing.T, wsURL, mode string, rate int) *device {
+func connectMQTTDevice(t *testing.T, wsURL, mode string, rate int, readinessProbe ...bool) *device {
 	t.Helper()
 	id := fmt.Sprintf("nocgo-e2e-%s-%d", mode, time.Now().UnixNano())
 	otaURL := strings.Replace(strings.TrimSuffix(wsURL, "/xiaozhi/v1/"), "ws://", "http://", 1) + "/xiaozhi/ota/"
@@ -74,7 +74,7 @@ func connectMQTTDevice(t *testing.T, wsURL, mode string, rate int) *device {
 			return
 		}
 		select {
-		case d.events <- deviceEvent{typ: event.Type, state: event.State, text: event.Text}:
+		case d.events <- deviceEvent{typ: event.Type, state: event.State, text: event.Text, at: time.Now()}:
 		case <-d.done:
 		}
 	})
@@ -99,12 +99,24 @@ func connectMQTTDevice(t *testing.T, wsURL, mode string, rate int) *device {
 		}
 		return token.Error()
 	}
-	d.send(t, map[string]any{"type": "hello", "transport": "udp", "version": 3, "features": map[string]any{}, "audio_params": map[string]any{"sample_rate": rate, "channels": 1, "frame_duration": 20, "format": "opus"}})
+	helloRequest := map[string]any{"type": "hello", "transport": "udp", "version": 3, "features": map[string]any{}, "audio_params": map[string]any{"sample_rate": rate, "channels": 1, "frame_duration": 20, "format": "opus"}}
+	d.send(t, helloRequest)
 	var hello helloMessage
-	select {
-	case hello = <-hellos:
-	case <-time.After(10 * time.Second):
-		t.Fatal("MQTT hello timeout")
+	deadline := time.After(10 * time.Second)
+	var retry <-chan time.Time
+	if len(readinessProbe) > 0 && readinessProbe[0] {
+		ticker := time.NewTicker(500 * time.Millisecond)
+		defer ticker.Stop()
+		retry = ticker.C
+	}
+	for hello.Type == "" {
+		select {
+		case hello = <-hellos:
+		case <-retry:
+			d.send(t, helloRequest)
+		case <-deadline:
+			t.Fatal("MQTT hello timeout")
+		}
 	}
 	key, err := hex.DecodeString(hello.UDP.Key)
 	if err != nil {
@@ -151,7 +163,7 @@ func connectMQTTDevice(t *testing.T, wsURL, mode string, rate int) *device {
 			audio := make([]byte, n-16)
 			cipher.NewCTR(block, buffer[:16]).XORKeyStream(audio, buffer[16:n])
 			select {
-			case d.events <- deviceEvent{audio: audio}:
+			case d.events <- deviceEvent{audio: audio, at: time.Now()}:
 			case <-d.done:
 				return
 			}
