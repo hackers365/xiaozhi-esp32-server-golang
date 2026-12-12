@@ -6,6 +6,8 @@ import (
 	"context"
 	"net/http"
 	"time"
+	"xiaozhi-esp32-server-golang/internal/buildinfo"
+	"xiaozhi/manager/backend/services/runtimecapabilities"
 
 	log "xiaozhi-esp32-server-golang/logger"
 	mbconfig "xiaozhi/manager/backend/config"
@@ -56,6 +58,7 @@ func StartManagerHTTP(configPath string) {
 		gin.SetMode(gin.ReleaseMode)
 	}
 
+	runtimecapabilities.SetEmbedded(buildinfo.CGOEnabled)
 	r := router.Setup(db, cfg)
 
 	managerHTTPServer = &http.Server{

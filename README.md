@@ -57,8 +57,7 @@ xiaozhi-esp32-server-golang 是一款高性能、全流式的 AI 后端服务，
 
 ```bash
 # Go 1.20+
-# Opus 编解码
-sudo apt-get install -y pkg-config libopus0 libopusfile-dev
+# Opus 编解码由纯 Go 模块提供，随 go build 下载。
 
 # ONNX Runtime（1.21.0）
 wget https://github.com/microsoft/onnxruntime/releases/download/v1.21.0/onnxruntime-linux-x64-1.21.0.tgz

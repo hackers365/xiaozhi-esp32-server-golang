@@ -9,7 +9,7 @@ import (
 
 	"github.com/gopxl/beep/mp3"
 	"github.com/gopxl/beep/wav"
-	"gopkg.in/hraban/opus.v2"
+	"xiaozhi-esp32-server-golang/internal/codec/opus"
 )
 
 func main1() {

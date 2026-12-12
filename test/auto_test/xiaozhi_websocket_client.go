@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"xiaozhi-esp32-server-golang/internal/domain/audio"
+	"xiaozhi-esp32-server-golang/internal/codec/opus"
 	"xiaozhi-esp32-server-golang/internal/domain/tts"
 	"xiaozhi-esp32-server-golang/internal/util"
 
@@ -730,7 +730,7 @@ func sendAudioFile(conn *websocket.Conn, filePath string) error {
 }
 
 func genEmptyOpusData(sampleRate int, channels int, frameDurationMs int, count int) []byte {
-	audioProcesser, err := audio.GetAudioProcesser(sampleRate, channels, frameDurationMs)
+	encoder, err := opus.NewEncoder(sampleRate, channels, opus.AppAudio)
 	if err != nil {
 		return nil
 	}
@@ -740,7 +740,7 @@ func genEmptyOpusData(sampleRate int, channels int, frameDurationMs int, count i
 	pcmFrame := make([]int16, frameSize)
 	opusFrame := make([]byte, 1000)
 
-	n, err := audioProcesser.Encoder(pcmFrame, opusFrame)
+	n, err := encoder.Encode(pcmFrame, opusFrame)
 	if err != nil {
 		return nil
 	}

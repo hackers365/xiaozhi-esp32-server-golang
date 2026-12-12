@@ -15,7 +15,7 @@ import (
 	"github.com/go-audio/wav"
 	"github.com/gopxl/beep"
 	"github.com/gopxl/beep/mp3"
-	"gopkg.in/hraban/opus.v2"
+	"xiaozhi-esp32-server-golang/internal/codec/opus"
 )
 
 // min returns the smaller of x or y.
@@ -292,13 +292,14 @@ func (d *AudioDecoder) runOpusPacketStream(startTs int64, sourceSampleRate int, 
 		return err
 	}
 
-	if d.canPassthroughOpusPacket(sourceSampleRate, channels, firstPacket) {
-		return d.passThroughOpusPackets(startTs, firstPacket, nextPacket)
+	if d.TargetAudioFormat == "opus" && channels == 1 && d.getTargetSampleRate(sourceSampleRate) == sourceSampleRate {
+		if d.perFrameDurationMs <= 0 {
+			return d.passThroughOpusPackets(startTs, firstPacket, nextPacket)
+		}
+		if d.perFrameDurationMs <= 120 {
+			return d.repacketizeOpusPackets(startTs, sourceSampleRate, firstPacket, nextPacket)
+		}
 	}
-	if d.canRepacketizeOpusPacket(sourceSampleRate, channels, firstPacket) {
-		return d.repacketizeOpusPackets(startTs, sourceSampleRate, firstPacket, nextPacket)
-	}
-
 	return d.transcodeOpusPackets(startTs, sourceSampleRate, channels, firstPacket, nextPacket)
 }
 
@@ -502,107 +503,97 @@ func (d *AudioDecoder) transcodeOpusPackets(startTs int64, sourceSampleRate int,
 	}
 }
 
-func (d *AudioDecoder) repacketizeOpusPackets(startTs int64, sourceSampleRate int, firstPacket []byte, nextPacket func() ([]byte, error)) error {
-	targetDurationMs := d.perFrameDurationMs
-	if targetDurationMs <= 0 {
-		return fmt.Errorf("无效的目标 Opus 帧时长: %d ms", targetDurationMs)
-	}
-
-	rp, err := newOpusRepacketizer()
-	if err != nil {
-		return err
-	}
-	defer rp.close()
-
-	currentDurationMs := 0
-	prevTOC := byte(0)
-	var firstFrame bool
-
-	emitCurrent := func() error {
-		if rp.nbFrames() == 0 {
-			return nil
-		}
-		packet, err := rp.out()
-		if err != nil {
-			return fmt.Errorf("输出重组后的 Opus packet 失败: %v", err)
-		}
-		if len(packet) == 0 {
-			rp.reset()
-			currentDurationMs = 0
-			prevTOC = 0
-			return nil
-		}
-		if !firstFrame {
-			firstFrame = true
-			log.Infof("tts云端->首帧重组完成耗时: %d ms", time.Now().UnixMilli()-startTs)
-		}
-		frameData := make([]byte, len(packet))
-		copy(frameData, packet)
+func (d *AudioDecoder) repacketizeOpusPackets(startTs int64, rate int, packet []byte, nextPacket func() ([]byte, error)) error {
+	target := time.Duration(d.perFrameDurationMs) * time.Millisecond
+	var pending, source opus.Repacketizer
+	var accumulated time.Duration
+	var toc byte
+	first := true
+	emit := func(data []byte) error {
 		select {
 		case <-d.ctx.Done():
-			log.Debugf("opus repacketize context done, exit")
 			return nil
-		case d.outputOpusChan <- frameData:
+		case d.outputOpusChan <- data:
+			if first {
+				first = false
+				log.Infof("tts云端->首帧输出耗时: %d ms", time.Now().UnixMilli()-startTs)
+			}
+			return nil
 		}
-		rp.reset()
-		currentDurationMs = 0
-		prevTOC = 0
-		return nil
 	}
-
-	appendPacket := func(packet []byte) error {
-		if len(packet) == 0 {
+	flush := func() error {
+		if pending.NumFrames() == 0 {
 			return nil
 		}
-		packetDurationMs, err := opusPacketDurationMs(packet, sourceSampleRate)
+		data, err := pending.Out()
 		if err != nil {
 			return err
 		}
-		if packetDurationMs <= 0 {
-			return fmt.Errorf("非法 Opus packet 时长: %d ms", packetDurationMs)
-		}
-		if packetDurationMs > targetDurationMs {
-			return fmt.Errorf("Opus packet 时长 %d ms 大于目标帧长 %d ms，无法仅通过重组处理", packetDurationMs, targetDurationMs)
-		}
-
-		needFlush := rp.nbFrames() > 0 && (((prevTOC & 0xFC) != (packet[0] & 0xFC)) || currentDurationMs+packetDurationMs > targetDurationMs)
-		if needFlush {
-			if err := emitCurrent(); err != nil {
+		pending.Reset()
+		accumulated = 0
+		return emit(data)
+	}
+	appendFrames := func(data []byte, duration time.Duration) error {
+		if pending.NumFrames() > 0 && (toc != data[0]&0xfc || accumulated+duration > target) {
+			if err := flush(); err != nil {
 				return err
 			}
 		}
-
-		if err := rp.cat(packet); err != nil {
-			return fmt.Errorf("提交 Opus packet 到 repacketizer 失败: %v", err)
+		if duration == target {
+			return emit(append([]byte(nil), data...))
 		}
-		prevTOC = packet[0]
-		currentDurationMs += packetDurationMs
-		if currentDurationMs == targetDurationMs {
-			return emitCurrent()
+		if err := pending.Cat(data); err != nil {
+			return err
+		}
+		toc = data[0] & 0xfc
+		accumulated += duration
+		if accumulated == target {
+			return flush()
 		}
 		return nil
 	}
-
-	if err := appendPacket(firstPacket); err != nil {
-		return err
-	}
-
+	var scratch []byte
 	for {
-		select {
-		case <-d.ctx.Done():
-			log.Debugf("opus repacketize context done, exit")
+		if d.ctx.Err() != nil {
 			return nil
-		default:
 		}
-
-		packet, err := nextPacket()
-		if err == io.EOF {
-			return emitCurrent()
+		duration, err := opus.PacketDuration(packet)
+		if err != nil {
+			return err
+		}
+		if duration <= target {
+			err = appendFrames(packet, duration)
+		} else {
+			source.Reset()
+			if err = source.Cat(packet); err != nil {
+				return err
+			}
+			unit := duration / time.Duration(source.NumFrames())
+			if unit > target {
+				if err = flush(); err != nil {
+					return err
+				}
+				// An individual coding frame cannot be split without decoding.
+				return d.transcodeOpusPackets(startTs, rate, 1, packet, nextPacket)
+			}
+			for i := 0; i < source.NumFrames(); i++ {
+				scratch, err = source.AppendRange(scratch[:0], i, i+1)
+				if err != nil {
+					return err
+				}
+				if err = appendFrames(scratch, unit); err != nil {
+					break
+				}
+			}
 		}
 		if err != nil {
 			return err
 		}
-		if err := appendPacket(packet); err != nil {
+		packet, err = nextPacket()
+		if err == io.EOF {
+			return flush()
+		}
+		if err != nil {
 			return err
 		}
 	}
@@ -614,111 +605,6 @@ func (d *AudioDecoder) getTargetSampleRate(sourceSampleRate int) int {
 		targetSampleRate = d.targetSampleRate
 	}
 	return targetSampleRate
-}
-
-func (d *AudioDecoder) canPassthroughOpusPacket(sourceSampleRate int, channels int, firstPacket []byte) bool {
-	if d.TargetAudioFormat != "opus" {
-		return false
-	}
-	if channels != 1 {
-		return false
-	}
-	if d.getTargetSampleRate(sourceSampleRate) != sourceSampleRate {
-		return false
-	}
-	if d.perFrameDurationMs <= 0 {
-		return true
-	}
-
-	packetDurationMs, err := opusPacketDurationMs(firstPacket, sourceSampleRate)
-	if err != nil {
-		log.Debugf("解析 Opus packet 时长失败，回退转码: %v", err)
-		return false
-	}
-	if packetDurationMs != d.perFrameDurationMs {
-		log.Debugf("Opus packet 时长不匹配，回退转码: packet=%dms target=%dms", packetDurationMs, d.perFrameDurationMs)
-		return false
-	}
-	return true
-}
-
-func (d *AudioDecoder) canRepacketizeOpusPacket(sourceSampleRate int, channels int, firstPacket []byte) bool {
-	if d.TargetAudioFormat != "opus" {
-		return false
-	}
-	if channels != 1 {
-		return false
-	}
-	if d.getTargetSampleRate(sourceSampleRate) != sourceSampleRate {
-		return false
-	}
-	targetDurationMs := d.perFrameDurationMs
-	if targetDurationMs <= 0 || targetDurationMs > 120 {
-		return false
-	}
-
-	packetDurationMs, err := opusPacketDurationMs(firstPacket, sourceSampleRate)
-	if err != nil {
-		log.Debugf("解析 Opus packet 时长失败，回退转码: %v", err)
-		return false
-	}
-	if packetDurationMs <= 0 || packetDurationMs >= targetDurationMs {
-		return false
-	}
-	return true
-}
-
-func opusPacketDurationMs(packet []byte, sampleRate int) (int, error) {
-	if len(packet) == 0 {
-		return 0, fmt.Errorf("空 Opus packet")
-	}
-	if sampleRate <= 0 {
-		sampleRate = 48000
-	}
-
-	samplesPerFrame := opusPacketSamplesPerFrame(packet[0], sampleRate)
-	frameCount, err := opusPacketFrameCount(packet)
-	if err != nil {
-		return 0, err
-	}
-	totalSamples := samplesPerFrame * frameCount
-	return totalSamples * 1000 / sampleRate, nil
-}
-
-func opusPacketSamplesPerFrame(toc byte, sampleRate int) int {
-	if toc&0x80 != 0 {
-		return (sampleRate << ((toc >> 3) & 0x03)) / 400
-	}
-	if toc&0x60 == 0x60 {
-		if toc&0x08 != 0 {
-			return sampleRate / 50
-		}
-		return sampleRate / 100
-	}
-
-	audioSize := (toc >> 3) & 0x03
-	if audioSize == 3 {
-		return sampleRate * 60 / 1000
-	}
-	return (sampleRate << audioSize) / 100
-}
-
-func opusPacketFrameCount(packet []byte) (int, error) {
-	if len(packet) == 0 {
-		return 0, fmt.Errorf("空 Opus packet")
-	}
-
-	switch packet[0] & 0x03 {
-	case 0:
-		return 1, nil
-	case 1, 2:
-		return 2, nil
-	default:
-		if len(packet) < 2 {
-			return 0, fmt.Errorf("Opus packet 长度不足，无法解析 frame count")
-		}
-		return int(packet[1] & 0x3F), nil
-	}
 }
 
 type opusStreamInfo struct {
@@ -1535,8 +1421,8 @@ func OpusFramesToWav(opusFrames [][]byte, sampleRate, channels int) ([]byte, err
 		Data:           make([]int, 0),
 	}
 
-	// PCM缓冲区用于解码（使用60ms作为估算，足够大以容纳一帧）
-	perFrameDuration := 60
+	// Opus 合包最长为 120 ms。
+	perFrameDuration := 120
 	pcmBuffer := make([]int16, channels*sampleRate*perFrameDuration/1000)
 
 	// 遍历所有Opus帧并解码
@@ -1552,8 +1438,8 @@ func OpusFramesToWav(opusFrames [][]byte, sampleRate, channels int) ([]byte, err
 		}
 
 		// 将PCM数据转换为int格式并添加到缓冲区
-		for i := 0; i < n; i++ {
-			audioBuf.Data = append(audioBuf.Data, int(pcmBuffer[i]))
+		for _, sample := range pcmBuffer[:n*channels] {
+			audioBuf.Data = append(audioBuf.Data, int(sample))
 		}
 	}
 

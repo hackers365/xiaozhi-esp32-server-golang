@@ -500,7 +500,7 @@ func (s *ClientState) InitLlm() error {
 func (s *ClientState) InitAsr() error {
 	asrConfig := s.DeviceConfig.Asr
 
-	log.Infof("初始化asr, asrConfig: %+v", asrConfig)
+	log.Infof("初始化asr, provider: %s", asrConfig.Provider)
 
 	//初始化asr（不再直接创建 AsrProvider，改为使用资源池）
 	ctx, cancel := context.WithCancel(s.Ctx)

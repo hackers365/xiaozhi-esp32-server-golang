@@ -851,7 +851,7 @@ func sendWavFileWithOpusEncoding(udpInstance *UDPClient, filePath string) error 
 		return fmt.Errorf("转换WAV文件失败: %v", err)
 	}
 
-	fmt.Printf("开始发送音频数据\n", len(opusFrames))
+	fmt.Printf("开始发送 %d 帧音频数据\n", len(opusFrames))
 
 	for i, frame := range opusFrames {
 		fmt.Printf("Opus帧 %d 长度: %d\n", i, len(frame))

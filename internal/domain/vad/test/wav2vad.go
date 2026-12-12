@@ -1,3 +1,6 @@
+//go:build ignore
+
+// Run this standalone diagnostic with go run wav2vad.go <audio-file>.
 package main
 
 import (
@@ -10,7 +13,7 @@ import (
 	"github.com/go-audio/audio"
 	"github.com/go-audio/wav"
 	"github.com/hackers365/silero-vad-go/speech"
-	"gopkg.in/hraban/opus.v2"
+	"xiaozhi-esp32-server-golang/internal/codec/opus"
 )
 
 // readCloserWrapper 为 bytes.Reader 提供 Close 方法以实现 ReadCloser 接口
@@ -72,7 +75,7 @@ func WavToOpus(wavData []byte, sampleRate int, channels int, bitRate int) ([][]b
 		return nil, fmt.Errorf("创建Opus编码器失败: %v", err)
 	}
 
-	dec, err := opus.NewDecoder(sampleRate, channels)
+	dec, err := opus.NewDecoder(sampleRate, 1)
 	if err != nil {
 		return nil, fmt.Errorf("创建Opus编码器失败: %v", err)
 	}

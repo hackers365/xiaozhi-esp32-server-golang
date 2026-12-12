@@ -202,7 +202,7 @@
           <el-option label="长记忆" value="long" />
         </el-select>
       </el-form-item>
-      <el-form-item label="声纹聊天限制" prop="speaker_chat_mode">
+      <el-form-item v-if="runtimeCapabilities.speaker" label="声纹聊天限制" prop="speaker_chat_mode">
         <el-select v-model="form.speaker_chat_mode" style="width: 100%">
           <el-option label="关闭" value="off" />
           <el-option label="仅命中声纹时允许聊天" value="identified_only" />
@@ -268,6 +268,7 @@
 </template>
 
 <script setup>
+import { runtimeCapabilities } from '../../composables/useRuntimeCapabilities'
 import { computed, onMounted, ref, watch } from 'vue'
 import VoicePreviewButton from './VoicePreviewButton.vue'
 import { supportsAliyunPreview } from './voicePreview'

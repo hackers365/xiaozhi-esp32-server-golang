@@ -10,7 +10,7 @@ FROM ubuntu:22.04
 # 设置非交互式安装环境变量
 ENV DEBIAN_FRONTEND=noninteractive
 
-RUN apt-get update && apt-get install -y --no-install-recommends libopus0 libopusfile-dev libc++1 libc++abi1 && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends libc++1 libc++abi1 && rm -rf /var/lib/apt/lists/*
 
 COPY docker/lib/onnxruntime-linux-x64-1.21.0.tgz /tmp/
 RUN cd /tmp && \

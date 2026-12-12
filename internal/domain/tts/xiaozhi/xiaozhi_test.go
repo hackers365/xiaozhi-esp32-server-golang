@@ -10,7 +10,7 @@ import (
 	"github.com/go-audio/wav"
 	"github.com/sirupsen/logrus"
 	"github.com/spf13/viper"
-	"gopkg.in/hraban/opus.v2"
+	"xiaozhi-esp32-server-golang/internal/codec/opus"
 
 	"xiaozhi-esp32-server-golang/internal/util/workqueue"
 )
@@ -26,8 +26,9 @@ func OpusToWav(opusData [][]byte, sampleRate int, channels int, fileName string)
 		return nil, fmt.Errorf("创建WAV文件失败: %v", err)
 	}
 
+	defer wavOut.Close()
 	pcmDataList := make([][]int16, 0)
-	pcmBuffer := make([]int16, 4096)
+	pcmBuffer := make([]int16, sampleRate*channels*120/1000)
 
 	wavEncoder := wav.NewEncoder(wavOut, sampleRate, 16, channels, 1)
 	wavBuffer := audio.IntBuffer{
@@ -36,7 +37,7 @@ func OpusToWav(opusData [][]byte, sampleRate int, channels int, fileName string)
 			SampleRate:  sampleRate,
 		},
 		SourceBitDepth: 16,
-		Data:           make([]int, 4096),
+		Data:           make([]int, 0),
 	}
 
 	for _, frame := range opusData {
@@ -44,8 +45,7 @@ func OpusToWav(opusData [][]byte, sampleRate int, channels int, fileName string)
 		if err != nil {
 			return nil, fmt.Errorf("解码失败: %v", err)
 		}
-		copyData := make([]int16, len(pcmBuffer[:n]))
-		copy(copyData, pcmBuffer[:n])
+		copyData := append([]int16(nil), pcmBuffer[:n*channels]...)
 		pcmDataList = append(pcmDataList, copyData)
 
 		//fmt.Println("pcmData len: ", len(copyData))

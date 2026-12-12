@@ -1,0 +1,105 @@
+name: Check CGO build options
+
+env:
+  VERSION: ${{ github.sha }}
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cgo-options-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lite:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-latest, os: linux, arch: amd64 }
+          - { runner: ubuntu-latest, os: linux, arch: arm64 }
+          - { runner: windows-latest, os: windows, arch: amd64 }
+          - { runner: windows-latest, os: windows, arch: arm64 }
+          - { runner: macos-26, os: darwin, arch: arm64 }
+          - { runner: macos-15-intel, os: darwin, arch: amd64 }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: manager/frontend/package-lock.json
+      - name: Install Make on Windows
+        if: runner.os == 'Windows'
+        run: choco install make --no-progress -y
+      - name: Reject an omitted CGO option
+        shell: bash
+        run: if make -n build; then exit 1; fi
+      - name: Build Lite without CGO
+        run: make build cgo_enable=0 OS=${{ matrix.os }} ARCH=${{ matrix.arch }}
+      - name: Verify CGO-free dependency tree
+        shell: bash
+        env:
+          CGO_ENABLED: '0'
+          GOOS: ${{ matrix.os }}
+          GOARCH: ${{ matrix.arch }}
+        run: |
+          packages=$(go list -mod=readonly -deps -tags 'manager embed_ui' -f '{{if .CgoFiles}}{{.ImportPath}}{{end}}' ./cmd/server)
+          test -z "$packages"
+      - name: Test host build
+        if: (matrix.os == 'linux' && matrix.arch == 'amd64') || (matrix.os == 'windows' && matrix.arch == 'amd64') || matrix.os == 'darwin'
+        run: make test cgo_enable=0
+      - name: End-to-end voice test of packaged binary
+        if: (matrix.os == 'linux' && matrix.arch == 'amd64') || (matrix.os == 'windows' && matrix.arch == 'amd64') || matrix.os == 'darwin'
+        env:
+          CGO_ENABLED: '0'
+          NOCGO_E2E_SERVER: dist/${{ matrix.os }}-${{ matrix.arch }}/xiaozhi_server-${{ matrix.os == 'darwin' && 'macos' || matrix.os }}-${{ matrix.arch }}-${{ github.sha }}-lite/xiaozhi_server${{ matrix.os == 'windows' && '.exe' || '' }}
+        run: go test -mod=readonly -tags e2e -count=1 -timeout=5m -v ./test/nocgo_e2e
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xiaozhi_server-${{ matrix.os == 'darwin' && 'macos' || matrix.os }}-${{ matrix.arch }}-${{ github.sha }}-lite
+          path: dist/xiaozhi_server-${{ matrix.os == 'darwin' && 'macos' || matrix.os }}-${{ matrix.arch }}-${{ github.sha }}-lite.zip
+
+  cgo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Prepare native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc g++ libc++-dev libc++abi-dev
+          tar -xzf docker/lib/onnxruntime-linux-x64-1.21.0.tgz -C "$RUNNER_TEMP"
+          echo "CGO_CFLAGS=-O2 -I$RUNNER_TEMP/onnxruntime-linux-x64-1.21.0/include" >> "$GITHUB_ENV"
+      - name: Build with CGO
+        run: make build cgo_enable=1 OS=linux ARCH=amd64
+      - name: Check FunASR task concurrency
+        run: go test -mod=readonly -race -count=1 -timeout=60s ./internal/domain/asr/aliyun_funasr
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Build and smoke-test the CGO-free image
+        run: |
+          docker build -f docker/Dockerfile.lite --build-arg VERSION=${{ github.sha }} -t xiaozhi-lite:check .
+          docker run --rm xiaozhi-lite:check -version

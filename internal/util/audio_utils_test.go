@@ -1,13 +1,15 @@
 package util
 
 import (
+	"bytes"
 	"context"
+	"encoding/binary"
 	"math"
 	"reflect"
 	"testing"
 	"time"
 
-	"gopkg.in/hraban/opus.v2"
+	"xiaozhi-esp32-server-golang/internal/codec/opus"
 )
 
 func TestAudioDecoderRunOggOpusPassThrough(t *testing.T) {
@@ -66,11 +68,11 @@ func TestAudioDecoderRunOggOpusRepacketizeTo60ms(t *testing.T) {
 
 	var durations []int
 	for packet := range outputChan {
-		dur, err := opusPacketDurationMs(packet, sampleRate)
+		dur, err := opus.PacketDuration(packet)
 		if err != nil {
 			t.Fatalf("解析输出 packet 时长失败: %v", err)
 		}
-		durations = append(durations, dur)
+		durations = append(durations, int(dur.Milliseconds()))
 	}
 
 	expected := []int{60, 60}
@@ -119,4 +121,77 @@ func makeTestOpusPackets(t *testing.T, sampleRate int, channels int, frameDurati
 		packets = append(packets, packet)
 	}
 	return packets
+}
+
+func TestRepacketizeVariableDuration(t *testing.T) {
+	// Four 2.5 ms frames cover one 10 ms packet. Feed a full-size packet,
+	// then eight short frames, then a 20 ms packet containing eight frames.
+	short := []byte{0x80, 1}
+	four := []byte{0x83, 4, 1, 1, 1, 1}
+	eight := []byte{0x83, 8, 1, 1, 1, 1, 1, 1, 1, 1}
+	packets := [][]byte{four, short, short, short, short, short, short, short, short, eight, short}
+	input := WrapOggOpusPackets(packets, 24000, 1, 60)
+	output := make(chan []byte, 10)
+	decoder, err := CreateAudioDecoderWithSampleRate(context.Background(), newReadCloserWrapper(input), output, 10, "ogg_opus", 24000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = decoder.Run(time.Now().UnixMilli()); err != nil {
+		t.Fatal(err)
+	}
+	var got [][]byte
+	for p := range output {
+		got = append(got, p)
+	}
+	if !reflect.DeepEqual(got, [][]byte{four, four, four, four, four, short}) {
+		t.Fatalf("unexpected output %x", got)
+	}
+}
+
+func TestOpusFramesToWavStereo120ms(t *testing.T) {
+	const rate = 24000
+	enc, err := opus.NewEncoder(rate, 2, opus.AppAudio)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rp opus.Repacketizer
+	buf := make([]byte, 4096)
+	pcm := make([]int16, rate*20/1000*2)
+	for i := range pcm {
+		pcm[i] = int16(14000 * math.Sin(float64(i)*0.13))
+	}
+	for range 6 {
+		n, err := enc.Encode(pcm, buf)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = rp.Cat(buf[:n]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	packet, err := rp.Out()
+	if err != nil {
+		t.Fatal(err)
+	}
+	wav, err := OpusFramesToWav([][]byte{packet}, rate, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded := make([]int16, rate*120/1000*2)
+	dec, err := opus.NewDecoder(rate, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n, err := dec.Decode(packet, decoded)
+	if err != nil || n*2 != len(decoded) {
+		t.Fatal(n, err)
+	}
+	want, err := binary.Append(nil, binary.LittleEndian, decoded)
+	if err != nil {
+		t.Fatal(err)
+	}
+	index := bytes.Index(wav, []byte("data"))
+	if index < 0 || len(wav) < index+8 || int(binary.LittleEndian.Uint32(wav[index+4:])) != len(want) || !bytes.Equal(wav[index+8:], want) {
+		t.Fatalf("incorrect stereo WAV payload (%d bytes)", len(wav))
+	}
 }

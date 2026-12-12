@@ -9,6 +9,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+	"xiaozhi-esp32-server-golang/internal/buildinfo"
 
 	"github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/schema"
@@ -448,7 +449,9 @@ func (s *ChatSession) loadFromManager() ([]*schema.Message, error) {
 // 在mqtt 收到type: listen, state: start后进行
 func (c *ChatSession) InitAsrLlmTts() error {
 	//初始化asr结构
-	c.clientState.InitAsr()
+	if err := c.clientState.InitAsr(); err != nil {
+		return err
+	}
 	return c.InitMemory()
 }
 
@@ -1369,6 +1372,9 @@ func (s *ChatSession) OnListenStart(startSeq uint64, shouldStartAudioIdleWindow 
 		log.Debugf("OnListenStart stale before ASR restart, skip")
 		return nil
 	}
+	if err := s.validateListenCapabilities(); err != nil {
+		return err
+	}
 	err := s.asrManager.RestartAsrRecognition(ctx)
 	if err != nil {
 		if s.shouldIgnoreListenStartError(startSeq, ctx, err) {
@@ -2004,4 +2010,12 @@ func (s *ChatSession) TraceTtsFirstFrame(ctx context.Context, ts int64) {
 
 func (s *ChatSession) TraceTtsStop(ctx context.Context, ts int64, err error) {
 	s.emitMetricStage(ctx, chathooks.MetricTtsStop, ts, err)
+}
+
+func (s *ChatSession) validateListenCapabilities() error {
+	if !buildinfo.CGOEnabled && s.clientState.ListenMode != "manual" && !s.clientState.Asr.AutoEnd {
+		s.clientState.SetListenPhase(ListenPhaseIdle)
+		return fmt.Errorf("automatic listening requires cloud VAD (auto_end=true) or cgo_enable=1")
+	}
+	return nil
 }

@@ -1,0 +1,28 @@
+# syntax=docker/dockerfile:1
+FROM --platform=$BUILDPLATFORM node:20-bookworm-slim AS frontend
+WORKDIR /src/manager/frontend
+COPY manager/frontend/package*.json ./
+RUN npm ci --no-audit --no-fund
+COPY manager/frontend ./
+RUN npm run build
+
+FROM --platform=$BUILDPLATFORM golang:1.24.11-bookworm AS builder
+ARG TARGETOS
+ARG TARGETARCH
+ARG VERSION=dev
+ENV CGO_ENABLED=0 PREBUILT_UI=1
+ENV VERSION=${VERSION}
+WORKDIR /src
+COPY . .
+COPY --from=frontend /src/manager/frontend/dist ./manager/frontend/dist
+RUN make build cgo_enable=0 OS=${TARGETOS} ARCH=${TARGETARCH}
+
+FROM debian:bookworm-slim
+ARG TARGETARCH
+ARG VERSION=dev
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY --from=builder /src/dist/linux-${TARGETARCH}/xiaozhi_server-linux-${TARGETARCH}-${VERSION}-lite/ ./
+EXPOSE 8080 8989 2883 8990/udp
+ENTRYPOINT ["./xiaozhi_server"]
