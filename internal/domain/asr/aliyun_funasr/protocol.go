@@ -18,7 +18,8 @@ type Params struct {
 	LanguageHints              []string `json:"language_hints,omitempty"`
 	VocabularyID               string   `json:"vocabulary_id,omitempty"`
 	DisfluencyRemovalEnabled   bool     `json:"disfluency_removal_enabled,omitempty"`
-	SemanticPunctuationEnabled bool     `json:"semantic_punctuation_enabled,omitempty"`
+	SemanticPunctuationEnabled bool     `json:"semantic_punctuation_enabled"`
+	MaxSentenceSilence         int      `json:"max_sentence_silence,omitempty"`
 }
 
 // Output 识别输出

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	asr_types "xiaozhi-esp32-server-golang/internal/domain/asr/types"
+	"xiaozhi-esp32-server-golang/internal/domain/config/types"
 )
 
 func TestRetireAsrResult_RetryableErrorUsesRetryReason(t *testing.T) {
@@ -141,5 +142,64 @@ func TestRetireAsrResult_Funasr2PassOnlineMarkedFinalStillWaitsForOfflineFinal(t
 	}
 	if len(firstTexts) != 1 || firstTexts[0] != "你在" {
 		t.Fatalf("unexpected first text callbacks: %v", firstTexts)
+	}
+}
+
+func TestInitAsrReadsAutoEndFromNestedProviderConfig(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		provider string
+		cfg      map[string]interface{}
+		want     bool
+	}{
+		{
+			name:     "top_level_true",
+			provider: "aliyun_funasr",
+			cfg:      map[string]interface{}{"auto_end": true},
+			want:     true,
+		},
+		{
+			name:     "nested_provider_true",
+			provider: "aliyun_funasr",
+			cfg: map[string]interface{}{
+				"aliyun_funasr": map[string]interface{}{"auto_end": true},
+			},
+			want: true,
+		},
+		{
+			name:     "nested_qwen3_true",
+			provider: "aliyun_qwen3",
+			cfg: map[string]interface{}{
+				"aliyun_qwen3": map[string]interface{}{"auto_end": true},
+			},
+			want: true,
+		},
+		{
+			name:     "default_false",
+			provider: "aliyun_funasr",
+			cfg:      map[string]interface{}{},
+			want:     false,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			state := &ClientState{
+				Ctx:    ctx,
+				Cancel: cancel,
+				DeviceConfig: types.UConfig{
+					Asr: types.AsrConfig{
+						Provider: tc.provider,
+						Config:   tc.cfg,
+					},
+				},
+			}
+			if err := state.InitAsr(); err != nil {
+				t.Fatalf("InitAsr failed: %v", err)
+			}
+			if state.Asr.AutoEnd != tc.want {
+				t.Fatalf("AutoEnd=%v, want %v", state.Asr.AutoEnd, tc.want)
+			}
+		})
 	}
 }

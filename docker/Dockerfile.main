@@ -7,8 +7,6 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 # 安装构建依赖
 RUN apt-get update && apt-get install -y \
-    libopus-dev \
-    libopusfile-dev \
     pkg-config \
     libc++-dev \
     libc++abi-dev \
@@ -83,8 +81,6 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 # 安装运行时依赖（最小化安装）
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libopus0 \
-    libopusfile0 \
     libc++1 \
     libc++abi1 \
     ca-certificates \

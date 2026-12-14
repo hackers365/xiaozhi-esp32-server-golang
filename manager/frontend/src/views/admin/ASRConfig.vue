@@ -166,6 +166,8 @@ const form = reactive({
     language_hints: ['zh'],
     vocabulary_id: '',
     disfluency_removal_enabled: false,
+    auto_end: false,
+    max_sentence_silence: 1300,
     timeout: 30
   },
   doubao: {
@@ -597,6 +599,8 @@ const resetForm = () => {
     language_hints: ['zh'],
     vocabulary_id: '',
     disfluency_removal_enabled: false,
+    auto_end: false,
+    max_sentence_silence: 1300,
     timeout: 30
   }
   form.doubao = {

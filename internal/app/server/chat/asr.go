@@ -10,10 +10,11 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+	"xiaozhi-esp32-server-golang/internal/buildinfo"
+	"xiaozhi-esp32-server-golang/internal/codec/opus"
 	. "xiaozhi-esp32-server-golang/internal/data/client"
 	"xiaozhi-esp32-server-golang/internal/domain/asr"
 	asr_types "xiaozhi-esp32-server-golang/internal/domain/asr/types"
-	"xiaozhi-esp32-server-golang/internal/domain/audio"
 	chathooks "xiaozhi-esp32-server-golang/internal/domain/chat/hooks"
 	"xiaozhi-esp32-server-golang/internal/domain/speaker"
 	"xiaozhi-esp32-server-golang/internal/domain/vad/inter"
@@ -123,23 +124,20 @@ func (a *ASRManager) ProcessVadAudio(ctx context.Context) {
 		speakerInterruptTriggered := atomic.Bool{}
 		speakerPeekInFlight := atomic.Bool{}
 		lastSpeakerPeekDoneAt := atomic.Int64{}
-		var speakerPeekAudioMs int64
+		var speakerPeekSamples int64
 		var speakerPeekRequestSeq uint64
 		const speakerPeekInterval = 200 * time.Millisecond
 		const firstSpeakerPeekAudioThresholdMs int64 = 400
 		audioFormat := state.InputAudioFormat
 		// 使用一个足够大的缓冲区用于解码（假设最大帧时长为120ms）
-		maxFrameSize := audioFormat.SampleRate * audioFormat.Channels * 120 / 1000
-		audioProcesser, err := audio.GetAudioProcesser(audioFormat.SampleRate, audioFormat.Channels, 20) // 传入一个默认值用于创建解码器
+		maxFrameSize := audioFormat.SampleRate * 120 / 1000
+		decoder, err := opus.NewDecoder(audioFormat.SampleRate, 1) // VAD、ASR 和声纹均消费单声道 PCM
 		if err != nil {
 			log.Errorf("获取解码器失败: %v", err)
 			return
 		}
 
-		// 从第一帧实际数据中获取帧大小和帧时长
-		var frameSize int
-		var frameDurationMs int
-		var vadNeedGetCount int // VAD需要的帧数，会在第一帧后计算
+		var durationRemainder int // 2.5 ms 帧的余数累积到下一帧，避免计时漂移。
 
 		// VAD 资源改为懒加载 + 空闲释放，避免长期独占资源池实例。
 		var vadWrapper *pool.ResourceWrapper[inter.VAD]
@@ -168,7 +166,7 @@ func (a *ASRManager) ProcessVadAudio(ctx context.Context) {
 		}
 		defer releaseVad("process_exit")
 		ensureVad := func() bool {
-			if !needVad {
+			if !needVad || !buildinfo.CGOEnabled {
 				return false
 			}
 			if vadProvider != nil {
@@ -229,42 +227,26 @@ func (a *ASRManager) ProcessVadAudio(ctx context.Context) {
 					//log.Infof("客户端停止说话, 跳过音频数据")
 					continue
 				}
+				if !skipVad && !buildinfo.CGOEnabled {
+					continue
+				}
 
 				//log.Debugf("clientVoiceStop: %+v, asrDataSize: %d, listenMode: %s, isSkipVad: %v\n", state.GetClientVoiceStop(), state.AsrAudioBuffer.GetAsrDataSize(), state.ListenMode, skipVad)
 
-				n, err := audioProcesser.DecoderFloat32(opusFrame, pcmFrame)
+				n, err := decoder.DecodeFloat32(opusFrame, pcmFrame)
 				if err != nil {
 					log.Errorf("解码失败: %v", err)
 					continue
 				}
 
-				// 从实际解码后的数据动态计算帧大小和帧时长
-				if frameSize == 0 {
-					// 第一帧：从实际解码的数据计算帧信息
-					frameSize = n
-					samplesPerChannel := n / audioFormat.Channels
-					frameDurationMs = samplesPerChannel * 1000 / audioFormat.SampleRate
-					audioFormat.FrameDuration = frameDurationMs
-
-					// 计算 VAD 需要的帧数
-					vadNeedGetCount = 1
-					log.Debugf("从实际音频数据计算帧信息: frameSize=%d, frameDurationMs=%d, vadNeedGetCount=%d", frameSize, frameDurationMs, vadNeedGetCount)
-				}
-
+				frameSize := n
+				elapsed := durationRemainder + n*1000
+				frameDurationMs := elapsed / audioFormat.SampleRate
+				durationRemainder = elapsed % audioFormat.SampleRate
+				audioFormat.FrameDuration = n * 1000 / audioFormat.SampleRate
 				var vadPcmData []float32
 				pcmData := pcmFrame[:n]
 				speakerPcmData := pcmFrame[:n]
-
-				// 检查帧大小是否一致（正常情况下应该一致，但不一致时使用实际值）
-				if n != frameSize {
-					log.Debugf("帧大小不一致: 期望=%d, 实际=%d，使用实际值", frameSize, n)
-					// 重新计算这一帧的时长
-					samplesPerChannel := n / audioFormat.Channels
-					currentFrameDurationMs := samplesPerChannel * 1000 / audioFormat.SampleRate
-					frameSize = n
-					frameDurationMs = currentFrameDurationMs
-					audioFormat.FrameDuration = frameDurationMs
-				}
 
 				if !skipVad && needVad {
 					if !ensureVad() {
@@ -280,7 +262,7 @@ func (a *ASRManager) ProcessVadAudio(ctx context.Context) {
 						if isSileroVAD {
 							vadPcmData = pcmData
 						} else {
-							vadPcmData = state.AsrAudioBuffer.GetAsrData(vadNeedGetCount, frameSize)
+							vadPcmData = state.AsrAudioBuffer.GetAsrData(1, frameSize)
 						}
 
 						//如果已经检测到语音, 则不进行vad检测, 直接将pcmData传给asr
@@ -306,7 +288,7 @@ func (a *ASRManager) ProcessVadAudio(ctx context.Context) {
 							//首次检测到语音时，最多只保留200ms的前静音数据
 							currentFrameSamples := len(pcmData)
 							allData := state.AsrAudioBuffer.GetAndClearAllData()
-							pcmData = trimFirstSpeechAudio(allData, currentFrameSamples, audioFormat.SampleRate, audioFormat.Channels)
+							pcmData = trimFirstSpeechAudio(allData, currentFrameSamples, audioFormat.SampleRate, 1)
 						}
 					}
 					//log.Debugf("isVad, pcmData len: %d, vadPcmData len: %d, haveVoice: %v", len(pcmData), len(vadPcmData), haveVoice)
@@ -322,7 +304,7 @@ func (a *ASRManager) ProcessVadAudio(ctx context.Context) {
 					state.Vad.AddVoiceDuration(int64(frameDurationMs))
 
 					continuousVoiceDuration := state.Vad.GetVoiceContinuousDuration()
-					if state.IsRealTime() && viper.GetInt("chat.realtime_mode") == 1 && continuousVoiceDuration > 360 {
+					if buildinfo.CGOEnabled && state.IsRealTime() && viper.GetInt("chat.realtime_mode") == 1 && continuousVoiceDuration > 360 {
 						// 只有在未触发过的情况下才执行，确保只执行一次
 						if !hasTriggeredCancel {
 							if a.session != nil && a.session.isRealtimeMcpAudioGateActive() {
@@ -349,7 +331,7 @@ func (a *ASRManager) ProcessVadAudio(ctx context.Context) {
 					if !clientHaveVoice {
 						speakerInterruptTriggered.Store(false)
 						lastSpeakerPeekDoneAt.Store(0)
-						speakerPeekAudioMs = 0
+						speakerPeekSamples = 0
 						//保留近10帧
 						/*
 							if state.AsrAudioBuffer.GetFrameCount(frameSize) > vadNeedGetCount*3 {
@@ -379,7 +361,7 @@ func (a *ASRManager) ProcessVadAudio(ctx context.Context) {
 							} else {
 								speakerInterruptTriggered.Store(false)
 								lastSpeakerPeekDoneAt.Store(0)
-								speakerPeekAudioMs = 0
+								speakerPeekSamples = 0
 							}
 						}
 
@@ -387,14 +369,12 @@ func (a *ASRManager) ProcessVadAudio(ctx context.Context) {
 						if err := a.session.speakerManager.SendAudioChunk(ctx, speakerPcmData); err != nil {
 							log.Warnf("发送音频块到声纹识别服务失败: %v", err)
 						} else if a.session.speakerManager.IsActive() {
-							if audioFormat.Channels > 0 && audioFormat.SampleRate > 0 {
-								speakerPeekAudioMs += int64(len(speakerPcmData)/audioFormat.Channels) * 1000 / int64(audioFormat.SampleRate)
-							}
+							speakerPeekSamples += int64(len(speakerPcmData))
 
 							if state.IsRealTime() &&
 								viper.GetInt("chat.realtime_mode") == 3 &&
 								!speakerInterruptTriggered.Load() &&
-								speakerPeekAudioMs >= firstSpeakerPeekAudioThresholdMs {
+								speakerPeekSamples*1000 >= firstSpeakerPeekAudioThresholdMs*int64(audioFormat.SampleRate) {
 								now := time.Now()
 								lastDoneAt := lastSpeakerPeekDoneAt.Load()
 								if (lastDoneAt <= 0 || now.Sub(time.Unix(0, lastDoneAt)) >= speakerPeekInterval) &&
@@ -468,7 +448,7 @@ func (a *ASRManager) ProcessVadAudio(ctx context.Context) {
 						state.Vad.ResetVoiceDuration()
 						speakerInterruptTriggered.Store(false)
 						lastSpeakerPeekDoneAt.Store(0)
-						speakerPeekAudioMs = 0
+						speakerPeekSamples = 0
 						continue
 					}
 
@@ -517,7 +497,7 @@ func (a *ASRManager) ProcessVadAudio(ctx context.Context) {
 						hasTriggeredCancel = false
 						speakerInterruptTriggered.Store(false)
 						lastSpeakerPeekDoneAt.Store(0)
-						speakerPeekAudioMs = 0
+						speakerPeekSamples = 0
 						state.OnVoiceSilence()
 						//state.VoiceStatus.Reset()
 						continue

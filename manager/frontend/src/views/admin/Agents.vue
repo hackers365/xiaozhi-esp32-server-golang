@@ -45,7 +45,7 @@
           <el-tag :type="getMemoryModeType(row.memory_mode)">{{ getMemoryModeText(row.memory_mode) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="声纹聊天" width="150">
+      <el-table-column v-if="runtimeCapabilities.speaker" label="声纹聊天" width="150">
         <template #default="{ row }">
           <el-tag :type="getSpeakerChatModeType(row.speaker_chat_mode)">{{ getSpeakerChatModeText(row.speaker_chat_mode) }}</el-tag>
         </template>
@@ -100,6 +100,7 @@
 </template>
 
 <script setup>
+import { runtimeCapabilities } from '../../composables/useRuntimeCapabilities'
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Refresh } from '@element-plus/icons-vue'

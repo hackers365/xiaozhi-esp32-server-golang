@@ -500,7 +500,7 @@ func (s *ClientState) InitLlm() error {
 func (s *ClientState) InitAsr() error {
 	asrConfig := s.DeviceConfig.Asr
 
-	log.Infof("初始化asr, asrConfig: %+v", asrConfig)
+	log.Infof("初始化asr, provider: %s", asrConfig.Provider)
 
 	//初始化asr（不再直接创建 AsrProvider，改为使用资源池）
 	ctx, cancel := context.WithCancel(s.Ctx)
@@ -522,6 +522,18 @@ func (s *ClientState) InitAsr() error {
 	if rawAutoEnd, ok := asrConfig.Config["auto_end"]; ok {
 		if autoEnd, ok := rawAutoEnd.(bool); ok {
 			s.Asr.AutoEnd = autoEnd
+		}
+	}
+	if nested, ok := asrConfig.Config[asrConfig.Provider].(map[string]interface{}); ok {
+		if _, hasTopMode := asrConfig.Config["mode"]; !hasTopMode {
+			if mode, ok := nested["mode"].(string); ok {
+				s.Asr.Mode = mode
+			}
+		}
+		if _, hasTopAutoEnd := asrConfig.Config["auto_end"]; !hasTopAutoEnd {
+			if autoEnd, ok := nested["auto_end"].(bool); ok {
+				s.Asr.AutoEnd = autoEnd
+			}
 		}
 	}
 	return nil

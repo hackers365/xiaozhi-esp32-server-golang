@@ -33,6 +33,7 @@ func Setup(db *gorm.DB, cfg *config.Config) *gin.Engine {
 		WebSocketController: webSocketController,
 		InternalAuthToken:   internalAuthToken,
 		EndpointAuthToken:   endpointAuthToken,
+		SpeakerServiceURL:   cfg.SpeakerService.URL,
 	}
 	userController := &controllers.UserController{
 		DB:                  db,
@@ -96,8 +97,12 @@ func Setup(db *gorm.DB, cfg *config.Config) *gin.Engine {
 		// 需要认证的路由
 		auth := api.Group("")
 		auth.Use(middleware.JWTAuth())
+		auth.Use(webSocketController.GuardRuntimeCapabilities(cfg.SpeakerService.URL))
 		{
 			auth.GET("/profile", authController.GetProfile)
+			auth.GET("/runtime/capabilities", func(c *gin.Context) {
+				c.JSON(http.StatusOK, gin.H{"data": webSocketController.RuntimeCapabilities(cfg.SpeakerService.URL)})
+			})
 			// 通用接口，获取系统中的设备信息
 			auth.GET("/dashboard/stats", userController.GetDashboardStats)
 			// 设备角色接口（管理员和普通用户均可访问，控制器内做权限校验）
@@ -226,6 +231,7 @@ func Setup(db *gorm.DB, cfg *config.Config) *gin.Engine {
 			// 外部OpenAPI路由（支持JWT或API Token）
 			openV1 := api.Group("/open/v1")
 			openV1.Use(middleware.OpenAPIAuth(db))
+			openV1.Use(webSocketController.GuardRuntimeCapabilities(cfg.SpeakerService.URL))
 			{
 				openV1.GET("/profile", authController.GetProfile)
 				openV1.GET("/devices", userController.GetMyDevices)
