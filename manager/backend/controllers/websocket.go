@@ -25,6 +25,7 @@ type WebSocketController struct {
 	endpointAuthToken string
 	upgrader          websocket.Upgrader
 	clientsMap        cmap.ConcurrentMap[string, *WebSocketClient]
+	speakerHealth     speakerHealthCache
 }
 
 type WSClientClaims struct {

@@ -577,6 +577,9 @@ func (d *AudioDecoder) repacketizeOpusPackets(startTs int64, rate int, packet []
 				return d.transcodeOpusPackets(startTs, rate, 1, packet, nextPacket)
 			}
 			for i := 0; i < source.NumFrames(); i++ {
+				if d.ctx.Err() != nil {
+					return nil
+				}
 				scratch, err = source.AppendRange(scratch[:0], i, i+1)
 				if err != nil {
 					return err
@@ -588,6 +591,9 @@ func (d *AudioDecoder) repacketizeOpusPackets(startTs int64, rate int, packet []
 		}
 		if err != nil {
 			return err
+		}
+		if d.ctx.Err() != nil {
+			return nil
 		}
 		packet, err = nextPacket()
 		if err == io.EOF {

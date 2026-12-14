@@ -524,6 +524,18 @@ func (s *ClientState) InitAsr() error {
 			s.Asr.AutoEnd = autoEnd
 		}
 	}
+	if nested, ok := asrConfig.Config[asrConfig.Provider].(map[string]interface{}); ok {
+		if _, hasTopMode := asrConfig.Config["mode"]; !hasTopMode {
+			if mode, ok := nested["mode"].(string); ok {
+				s.Asr.Mode = mode
+			}
+		}
+		if _, hasTopAutoEnd := asrConfig.Config["auto_end"]; !hasTopAutoEnd {
+			if autoEnd, ok := nested["auto_end"].(bool); ok {
+				s.Asr.AutoEnd = autoEnd
+			}
+		}
+	}
 	return nil
 }
 

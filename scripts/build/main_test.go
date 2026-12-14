@@ -58,3 +58,47 @@ func TestRebuildCanReplaceReadOnlyModuleLibraries(t *testing.T) {
 		t.Fatalf("copy: %q %v", data, err)
 	}
 }
+
+func TestIsDynamicLibraryFiltersBackupsAndVersions(t *testing.T) {
+	for _, tc := range []struct {
+		platform, name string
+		want           bool
+	}{
+		{"linux", "libonnxruntime.so", true},
+		{"linux", "libonnxruntime.so.1.21.0", true},
+		{"linux", "libonnxruntime.so.bak", false},
+		{"linux", "libonnxruntime.so.txt", false},
+		{"linux", "libonnxruntime.a", false},
+		{"windows", "onnxruntime.dll", true},
+		{"windows", "ONNXRUNTIME.DLL", true},
+		{"windows", "onnxruntime.dll.bak", false},
+		{"darwin", "libonnxruntime.dylib", true},
+		{"darwin", "libonnxruntime.1.21.0.dylib", true},
+		{"darwin", "libonnxruntime.dylib.bak", false},
+	} {
+		if got := isDynamicLibrary(tc.platform, tc.name); got != tc.want {
+			t.Errorf("isDynamicLibrary(%q, %q) = %v, want %v", tc.platform, tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestPrepareCleanDirRemovesStaleFiles(t *testing.T) {
+	root := t.TempDir()
+	pkgDir := filepath.Join(root, "dist", "linux-amd64", "pkg")
+	if err := os.MkdirAll(pkgDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	stale := filepath.Join(pkgDir, "stale.txt")
+	if err := os.WriteFile(stale, []byte("old"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := prepareCleanDir(root, pkgDir); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(stale); !os.IsNotExist(err) {
+		t.Fatalf("expected stale file removed, err=%v", err)
+	}
+	if info, err := os.Stat(pkgDir); err != nil || !info.IsDir() {
+		t.Fatalf("expected clean dir recreated, info=%v err=%v", info, err)
+	}
+}

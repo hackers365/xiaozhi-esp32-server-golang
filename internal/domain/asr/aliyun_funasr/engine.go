@@ -308,6 +308,9 @@ func (a *AliyunFunASR) StreamingRecognize(ctx context.Context, audioStream <-cha
 			finishCmd := Event{Header: Header{Action: "finish-task", TaskID: taskID, Streaming: "duplex"}, Payload: Payload{Input: Input{}}}
 			data, _ := json.Marshal(finishCmd)
 			if err := conn.WriteMessage(websocket.TextMessage, data); err != nil {
+				sendErrMu.Lock()
+				sendErr = fmt.Errorf("send finish-task failed: %w", err)
+				sendErrMu.Unlock()
 				a.invalidateConn()
 				return
 			}
@@ -320,8 +323,14 @@ func (a *AliyunFunASR) StreamingRecognize(ctx context.Context, audioStream <-cha
 			select {
 			case <-done:
 			case <-ctx.Done():
+				sendErrMu.Lock()
+				sendErr = ctx.Err()
+				sendErrMu.Unlock()
 				a.invalidateConn()
 			case <-timer.C:
+				sendErrMu.Lock()
+				sendErr = fmt.Errorf("wait task-finished timeout after %s", finishWait)
+				sendErrMu.Unlock()
 				a.invalidateConn()
 			}
 		}

@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"xiaozhi-esp32-server-golang/constants"
@@ -120,7 +121,9 @@ func (a *AliyunQwen3ASR) StreamingRecognize(ctx context.Context, audioStream <-c
 
 	resultChan := make(chan types.StreamingResult, 20)
 	done := make(chan struct{})
+	senderDone := make(chan struct{})
 	var closeOnce sync.Once
+	var closingAfterFinish atomic.Bool
 
 	closeDone := func() {
 		closeOnce.Do(func() {
@@ -190,6 +193,21 @@ func (a *AliyunQwen3ASR) StreamingRecognize(ctx context.Context, audioStream <-c
 	}
 
 	var conn *websocket.Conn
+	var (
+		taskConnMu sync.Mutex
+		taskConn   *websocket.Conn
+		taskClosed bool
+	)
+	closeTaskConn := func() {
+		taskConnMu.Lock()
+		taskClosed = true
+		c := taskConn
+		taskConn = nil
+		taskConnMu.Unlock()
+		if c != nil {
+			a.resetConn(c)
+		}
+	}
 	connectReady := make(chan struct{})
 	var connectOnce sync.Once
 	var connectErr error
@@ -207,10 +225,28 @@ func (a *AliyunQwen3ASR) StreamingRecognize(ctx context.Context, audioStream <-c
 				connectErrMu.Unlock()
 				return
 			}
+			taskConnMu.Lock()
+			if taskClosed || ctx.Err() != nil {
+				taskConnMu.Unlock()
+				_ = dialConn.Close()
+				connectErrMu.Lock()
+				if err := ctx.Err(); err != nil {
+					connectErr = err
+				} else {
+					connectErr = context.Canceled
+				}
+				connectErrMu.Unlock()
+				return
+			}
 			a.connMu.Lock()
+			if a.conn != nil {
+				_ = a.conn.Close()
+			}
 			a.conn = dialConn
 			a.connMu.Unlock()
+			taskConn = dialConn
 			conn = dialConn
+			taskConnMu.Unlock()
 			log.Debugf("[aliyun_qwen3] websocket connected")
 			close(connectReady)
 		})
@@ -226,9 +262,7 @@ func (a *AliyunQwen3ASR) StreamingRecognize(ctx context.Context, audioStream <-c
 		case <-ctx.Done():
 			recordSendErr(ctx.Err())
 			log.Debugf("[aliyun_qwen3] context cancelled, closing websocket to unblock receiver")
-			if conn != nil {
-				a.resetConn(conn)
-			}
+			closeTaskConn()
 		case <-done:
 		}
 	}()
@@ -237,6 +271,7 @@ func (a *AliyunQwen3ASR) StreamingRecognize(ctx context.Context, audioStream <-c
 	go func() {
 		defer closeDone()
 		defer closeResults()
+		defer closeTaskConn()
 
 		sessionFinished := false
 
@@ -244,12 +279,18 @@ func (a *AliyunQwen3ASR) StreamingRecognize(ctx context.Context, audioStream <-c
 		case <-ctx.Done():
 			return
 		case <-connectReady:
+		case <-senderDone:
+			select {
+			case <-connectReady:
+			default:
+				return
+			}
 		}
 		for {
 			_, message, err := conn.ReadMessage()
 			if err != nil {
-				a.resetConn(conn)
-				if !sessionFinished {
+				closeTaskConn()
+				if !sessionFinished && !closingAfterFinish.Load() {
 					sendErrMu.Lock()
 					localErr := sendErr
 					sendErrMu.Unlock()
@@ -355,11 +396,11 @@ func (a *AliyunQwen3ASR) StreamingRecognize(ctx context.Context, audioStream <-c
 				// Session finished.
 				log.Debugf("[aliyun_qwen3] session.finished received")
 				sessionFinished = true
-				a.resetConn(conn)
+				closeTaskConn()
 				return
 
 			case "error":
-				a.resetConn(conn)
+				closeTaskConn()
 				// Error event.
 				errMsg := "unknown error"
 				if event.Error != nil {
@@ -386,9 +427,10 @@ func (a *AliyunQwen3ASR) StreamingRecognize(ctx context.Context, audioStream <-c
 		}
 	}()
 
-	// Release the task lock after done.
+	// Release the task lock after both receiver and sender finish.
 	go func() {
 		<-done
+		<-senderDone
 		unlock()
 	}()
 
@@ -445,50 +487,43 @@ func (a *AliyunQwen3ASR) StreamingRecognize(ctx context.Context, audioStream <-c
 	select {
 	case <-ctx.Done():
 		log.Debugf("[aliyun_qwen3] context cancelled before sending audio")
-		if conn != nil {
-			a.resetConn(conn)
-		}
+		closeTaskConn()
+		close(senderDone)
 		closeDone()
 		return nil, ctx.Err()
 	default:
 	}
 	go func() {
+		defer close(senderDone)
 		defer func() {
 			log.Debugf("[aliyun_qwen3] sender exiting: sent %d chunks, %d bytes total", audioChunkCount, totalAudioBytes)
 		}()
 		defer func() {
+			// Lazy connect: with no audio the websocket was never opened.
+			if conn == nil || audioChunkCount == 0 {
+				return
+			}
+			select {
+			case <-done:
+				return
+			default:
+			}
 			// Wait for the final transcription (max 5s).
 			log.Debugf("[aliyun_qwen3] waiting for final transcription...")
 			waitForResult := true
-			if a.config.AutoEnd {
-				// VAD mode: wait for final result.
-				select {
-				case <-finalResultChan:
-					log.Debugf("[aliyun_qwen3] final transcription received; sending session.finish")
-				case <-time.After(5 * time.Second):
-					log.Debugf("[aliyun_qwen3] final transcription wait timeout (5s); sending session.finish")
-				case <-ctx.Done():
-					log.Debugf("[aliyun_qwen3] context cancelled while waiting for final result")
-					waitForResult = false
-				}
-			} else {
-				// Manual mode: wait for final result.
-				select {
-				case <-finalResultChan:
-					log.Debugf("[aliyun_qwen3] final transcription received; sending session.finish")
-				case <-time.After(5 * time.Second):
-					log.Debugf("[aliyun_qwen3] final transcription wait timeout (5s); sending session.finish")
-				case <-ctx.Done():
-					log.Debugf("[aliyun_qwen3] context cancelled while waiting for final result")
-					waitForResult = false
-				}
+			select {
+			case <-finalResultChan:
+				log.Debugf("[aliyun_qwen3] final transcription received; sending session.finish")
+			case <-done:
+				waitForResult = false
+			case <-time.After(5 * time.Second):
+				log.Debugf("[aliyun_qwen3] final transcription wait timeout (5s); sending session.finish")
+			case <-ctx.Done():
+				log.Debugf("[aliyun_qwen3] context cancelled while waiting for final result")
+				waitForResult = false
 			}
 
 			if !waitForResult {
-				return
-			}
-			// Lazy connect: with no audio the websocket was never opened.
-			if conn == nil || audioChunkCount == 0 {
 				return
 			}
 
@@ -502,7 +537,7 @@ func (a *AliyunQwen3ASR) StreamingRecognize(ctx context.Context, audioStream <-c
 					log.Debugf("[aliyun_qwen3] session.finish payload: %s", jsonStr)
 				}
 				if err := conn.WriteMessage(websocket.TextMessage, bytes); err != nil {
-					a.resetConn(conn)
+					closeTaskConn()
 					log.Debugf("[aliyun_qwen3] session.finish send failed: %v", err)
 				} else {
 					log.Debugf("[aliyun_qwen3] session.finish sent")
@@ -520,14 +555,19 @@ func (a *AliyunQwen3ASR) StreamingRecognize(ctx context.Context, audioStream <-c
 				log.Debugf("[aliyun_qwen3] session.finished received")
 			case <-timer.C:
 				log.Debugf("[aliyun_qwen3] session.finished wait timeout")
+				closingAfterFinish.Store(true)
+				closeTaskConn()
 			case <-ctx.Done():
 				log.Debugf("[aliyun_qwen3] context cancelled while waiting for session.finished")
+				closeTaskConn()
 			}
 			timer.Stop()
 		}()
 
 		for {
 			select {
+			case <-done:
+				return
 			case <-ctx.Done():
 				recordSendErr(ctx.Err())
 				return
@@ -551,7 +591,7 @@ func (a *AliyunQwen3ASR) StreamingRecognize(ctx context.Context, audioStream <-c
 								log.Debugf("[aliyun_qwen3] commit payload: %s", jsonStr)
 							}
 							if err := conn.WriteMessage(websocket.TextMessage, bytes); err != nil {
-								a.resetConn(conn)
+								closeTaskConn()
 								recordSendErr(fmt.Errorf("send commit failed: %w", err))
 								log.Debugf("[aliyun_qwen3] commit send failed: %v", err)
 							} else {
@@ -593,9 +633,7 @@ func (a *AliyunQwen3ASR) StreamingRecognize(ctx context.Context, audioStream <-c
 							AsrType:     constants.AsrTypeAliyunQwen3,
 							RetryReason: classifyAliyunQwen3RetryReason(err),
 						})
-						if conn != nil {
-							a.resetConn(conn)
-						}
+						closeTaskConn()
 						return
 					}
 				}
@@ -611,7 +649,7 @@ func (a *AliyunQwen3ASR) StreamingRecognize(ctx context.Context, audioStream <-c
 					return
 				} else {
 					if err := conn.WriteMessage(websocket.TextMessage, bytes); err != nil {
-						a.resetConn(conn)
+						closeTaskConn()
 						recordSendErr(fmt.Errorf("send audio failed: %w", err))
 						log.Debugf("[aliyun_qwen3] send audio failed: chunk #%d: %v", audioChunkCount, err)
 						return

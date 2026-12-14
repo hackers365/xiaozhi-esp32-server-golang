@@ -76,7 +76,7 @@ jobs:
           tags: |
             type=semver,pattern={{version}},suffix=-lite
             type=sha,prefix=,suffix=-lite,format=short
-            type=raw,value=latest-lite,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=raw,value=latest-lite,enable=${{ startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') }}
       - name: Build and Push Lite
         uses: docker/build-push-action@v5
         with:
@@ -84,7 +84,7 @@ jobs:
           file: ./docker/Dockerfile.lite
           platforms: linux/amd64,linux/arm64
           push: true
-          build-args: VERSION=${{ github.sha }}
+          build-args: VERSION=${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || github.sha }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 

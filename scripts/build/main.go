@@ -38,7 +38,7 @@ func main() {
 	}
 	if *action == "test" {
 		env := append(os.Environ(), "CGO_ENABLED="+*cgo)
-		run(env, "go", "test", "-mod=readonly", "./scripts/build", "./internal/buildinfo", "./internal/domain/vad", "./internal/domain/asr/aliyun_qwen3", "./internal/domain/asr/aliyun_funasr", "./internal/domain/config/manager", "./internal/util", "./internal/app/server/chat")
+		run(env, "go", "test", "-mod=readonly", "./scripts/build", "./internal/buildinfo", "./internal/data/client", "./internal/domain/vad", "./internal/domain/asr/aliyun_qwen3", "./internal/domain/asr/aliyun_funasr", "./internal/domain/config/manager", "./internal/util", "./internal/app/server/chat")
 		runAt("manager/backend", env, "go", "test", "./controllers", "./services/runtimecapabilities")
 		return
 	}
@@ -110,7 +110,11 @@ func build(platform, arch, cgo, version string) {
 	}
 	name := packageName(platform, arch, version, cgo)
 	dir := filepath.Join("dist", platform+"-"+arch, name)
-	if err := os.MkdirAll(dir, 0755); err != nil {
+	workspace, err := os.Getwd()
+	if err != nil {
+		log.Fatal(err)
+	}
+	if err := prepareCleanDir(workspace, dir); err != nil {
 		log.Fatal(err)
 	}
 	bin := "xiaozhi_server"
@@ -221,7 +225,7 @@ func copyNativeLibraries(env []string, tags, platform, dst string) error {
 		for _, entry := range entries {
 			name := entry.Name()
 			backend := strings.Contains(name, "onnxruntime") || strings.Contains(name, "sherpa-onnx") || strings.Contains(name, "ten_vad")
-			dynamic := platform == "windows" && strings.HasSuffix(name, ".dll") || platform == "linux" && strings.Contains(name, ".so") || platform == "darwin" && strings.HasSuffix(name, ".dylib")
+			dynamic := isDynamicLibrary(platform, name)
 			if backend && dynamic && !entry.IsDir() && !copied[name] {
 				copied[name] = true
 				if err = copyFile(filepath.Join(dir, name), filepath.Join(dst, name)); err != nil {
@@ -231,6 +235,40 @@ func copyNativeLibraries(env []string, tags, platform, dst string) error {
 		}
 	}
 	return nil
+}
+
+var linuxSharedLibPattern = regexp.MustCompile(`\.so(\.[0-9]+)*$`)
+
+func isDynamicLibrary(platform, name string) bool {
+	lower := strings.ToLower(name)
+	switch platform {
+	case "windows":
+		return strings.HasSuffix(lower, ".dll")
+	case "linux":
+		return linuxSharedLibPattern.MatchString(name)
+	case "darwin":
+		return strings.HasSuffix(lower, ".dylib")
+	default:
+		return false
+	}
+}
+
+func prepareCleanDir(root, dir string) error {
+	absRoot, err := filepath.Abs(root)
+	if err != nil {
+		return err
+	}
+	absDir, err := filepath.Abs(dir)
+	if err != nil {
+		return err
+	}
+	if !strings.HasPrefix(absDir, absRoot+string(filepath.Separator)) {
+		return fmt.Errorf("target directory must be inside %s", absRoot)
+	}
+	if err := os.RemoveAll(absDir); err != nil {
+		return err
+	}
+	return os.MkdirAll(absDir, 0755)
 }
 
 func run(env []string, name string, args ...string) { runAt("", env, name, args...) }

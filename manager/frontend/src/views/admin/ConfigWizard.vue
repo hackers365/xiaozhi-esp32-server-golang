@@ -236,8 +236,8 @@ const vadFormRules = {
 }
 
 const asrForm = reactive({
-  name: 'FunASR ASR',
-  config_id: 'funasr_default',
+  name: runtimeCapabilities.local_vad ? 'FunASR ASR' : '阿里云 Qwen3 ASR',
+  config_id: runtimeCapabilities.local_vad ? 'funasr_default' : 'aliyun_qwen3_default',
   provider: runtimeCapabilities.local_vad ? 'funasr' : 'aliyun_qwen3',
   funasr: {
     host: '127.0.0.1',
@@ -1021,7 +1021,7 @@ function skipStep() {
   if (currentStep.value === 4) {
     currentStep.value = 5
   } else {
-    currentStep.value++
+    currentStep.value += currentStep.value === 0 && !runtimeCapabilities.local_vad ? 2 : 1
   }
 }
 

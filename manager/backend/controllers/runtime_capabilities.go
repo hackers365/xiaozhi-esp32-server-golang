@@ -7,12 +7,22 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 	"xiaozhi/manager/backend/models"
 
 	"github.com/gin-gonic/gin"
 	"xiaozhi/manager/backend/services/runtimecapabilities"
 )
+
+const speakerHealthCacheTTL = 3 * time.Second
+
+type speakerHealthCache struct {
+	mu  sync.Mutex
+	url string
+	at  time.Time
+	ok  bool
+}
 
 type RuntimeCapabilities struct {
 	LocalVAD bool `json:"local_vad"`
@@ -32,20 +42,99 @@ func (ctrl *WebSocketController) localVADAvailable() bool {
 	return known && available
 }
 
-func (ctrl *WebSocketController) RuntimeCapabilities(speakerURL string) RuntimeCapabilities {
-	local := ctrl.localVADAvailable()
+func (ctrl *WebSocketController) speakerAvailable(speakerURL string) bool {
+	trimmed := strings.TrimRight(strings.TrimSpace(speakerURL), "/")
+	if trimmed == "" {
+		return false
+	}
+
+	ctrl.speakerHealth.mu.Lock()
+	if ctrl.speakerHealth.url == trimmed && time.Since(ctrl.speakerHealth.at) < speakerHealthCacheTTL {
+		ok := ctrl.speakerHealth.ok
+		ctrl.speakerHealth.mu.Unlock()
+		return ok
+	}
+	ctrl.speakerHealth.mu.Unlock()
+
 	speaker := false
-	if strings.TrimSpace(speakerURL) != "" {
-		client := http.Client{Timeout: 500 * time.Millisecond}
-		if res, err := client.Get(strings.TrimRight(speakerURL, "/") + "/health"); err == nil {
-			defer res.Body.Close()
-			var health struct {
-				Components struct{ Speaker *struct{ Status string } }
-			}
-			speaker = res.StatusCode == http.StatusOK && json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(&health) == nil && health.Components.Speaker != nil && health.Components.Speaker.Status != "disabled"
+	client := http.Client{Timeout: 500 * time.Millisecond}
+	if res, err := client.Get(trimmed + "/health"); err == nil {
+		defer res.Body.Close()
+		var health struct {
+			Components struct{ Speaker *struct{ Status string } }
+		}
+		speaker = res.StatusCode == http.StatusOK && json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(&health) == nil && health.Components.Speaker != nil && health.Components.Speaker.Status != "disabled"
+	}
+
+	ctrl.speakerHealth.mu.Lock()
+	ctrl.speakerHealth.url = trimmed
+	ctrl.speakerHealth.at = time.Now()
+	ctrl.speakerHealth.ok = speaker
+	ctrl.speakerHealth.mu.Unlock()
+	return speaker
+}
+
+func (ctrl *WebSocketController) RuntimeCapabilities(speakerURL string) RuntimeCapabilities {
+	return RuntimeCapabilities{
+		LocalVAD: ctrl.localVADAvailable(),
+		Speaker:  ctrl.speakerAvailable(speakerURL),
+	}
+}
+
+func parseRealtimeMode(v interface{}) (int, bool) {
+	switch n := v.(type) {
+	case int:
+		return n, true
+	case int64:
+		return int(n), true
+	case float64:
+		return int(n), true
+	default:
+		return 0, false
+	}
+}
+
+func extractChatRealtimeMode(kind string, data map[string]interface{}) (int, bool) {
+	if chat, ok := data["chat"].(map[string]interface{}); ok {
+		if mode, ok := parseRealtimeMode(chat["realtime_mode"]); ok {
+			return mode, true
 		}
 	}
-	return RuntimeCapabilities{LocalVAD: local, Speaker: speaker}
+	if kind == "chat" {
+		if raw, ok := data["json_data"].(string); ok && strings.TrimSpace(raw) != "" {
+			var chat map[string]interface{}
+			if json.Unmarshal([]byte(raw), &chat) == nil {
+				if mode, ok := parseRealtimeMode(chat["realtime_mode"]); ok {
+					return mode, true
+				}
+			}
+		}
+	}
+	return 0, false
+}
+
+func (ctrl *WebSocketController) validateImportConfigCapabilities(importConfig map[string]interface{}, speakerURL string) error {
+	local := ctrl.localVADAvailable()
+	if !local {
+		if vad, exists := importConfig["vad"]; exists && vad != nil {
+			return fmt.Errorf("local VAD requires cgo_enable=1")
+		}
+	}
+	mode, hasMode := extractChatRealtimeMode("", importConfig)
+	if !local && hasMode && mode == 1 {
+		return fmt.Errorf("local VAD interrupt requires cgo_enable=1")
+	}
+	needsSpeaker := false
+	if voiceIdentify, exists := importConfig["voice_identify"]; exists && voiceIdentify != nil {
+		needsSpeaker = true
+	}
+	if hasMode && mode == 3 {
+		needsSpeaker = true
+	}
+	if needsSpeaker && !ctrl.speakerAvailable(speakerURL) {
+		return fmt.Errorf("speaker service is unavailable")
+	}
+	return nil
 }
 
 // GuardRuntimeCapabilities also protects callers that bypass the console.
@@ -94,7 +183,7 @@ func (ctrl *WebSocketController) GuardRuntimeCapabilities(speakerURL string) gin
 		if mode, ok := data["speaker_chat_mode"].(string); ok && mode != "" && mode != "off" {
 			needsSpeaker = true
 		}
-		if chat, ok := data["chat"].(map[string]interface{}); ok && chat["realtime_mode"] == float64(3) {
+		if mode, ok := extractChatRealtimeMode(kind, data); ok && mode == 3 {
 			needsSpeaker = true
 		}
 		if err == nil && needsSpeaker && !ctrl.RuntimeCapabilities(speakerURL).Speaker {
@@ -119,7 +208,7 @@ func validateLocalVADRequest(path, kind string, data map[string]interface{}) err
 			}
 		}
 	}
-	if chat, ok := data["chat"].(map[string]interface{}); ok && chat["realtime_mode"] == float64(1) {
+	if mode, ok := extractChatRealtimeMode(kind, data); ok && mode == 1 {
 		return fmt.Errorf("local VAD interrupt requires cgo_enable=1")
 	}
 	return nil

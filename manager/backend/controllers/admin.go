@@ -111,6 +111,7 @@ type AdminController struct {
 	WebSocketController *WebSocketController
 	InternalAuthToken   string
 	EndpointAuthToken   string
+	SpeakerServiceURL   string
 }
 
 var errDatabaseUnavailable = errors.New("database connection is unavailable")
@@ -4241,9 +4242,9 @@ func (ac *AdminController) ImportConfigs(c *gin.Context) {
 		return
 	}
 
-	if ac.WebSocketController != nil && !ac.WebSocketController.localVADAvailable() {
-		if vad, exists := importConfig["vad"]; exists && vad != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "local VAD requires cgo_enable=1"})
+	if ac.WebSocketController != nil {
+		if err := ac.WebSocketController.validateImportConfigCapabilities(importConfig, ac.SpeakerServiceURL); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
 	}

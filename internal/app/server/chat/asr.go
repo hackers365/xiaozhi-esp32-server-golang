@@ -10,6 +10,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+	"xiaozhi-esp32-server-golang/internal/buildinfo"
 	"xiaozhi-esp32-server-golang/internal/codec/opus"
 	. "xiaozhi-esp32-server-golang/internal/data/client"
 	"xiaozhi-esp32-server-golang/internal/domain/asr"
@@ -165,7 +166,7 @@ func (a *ASRManager) ProcessVadAudio(ctx context.Context) {
 		}
 		defer releaseVad("process_exit")
 		ensureVad := func() bool {
-			if !needVad {
+			if !needVad || !buildinfo.CGOEnabled {
 				return false
 			}
 			if vadProvider != nil {
@@ -224,6 +225,9 @@ func (a *ASRManager) ProcessVadAudio(ctx context.Context) {
 
 				if state.GetClientVoiceStop() { //已停止 说话 则不接收音频数据
 					//log.Infof("客户端停止说话, 跳过音频数据")
+					continue
+				}
+				if !skipVad && !buildinfo.CGOEnabled {
 					continue
 				}
 
@@ -300,7 +304,7 @@ func (a *ASRManager) ProcessVadAudio(ctx context.Context) {
 					state.Vad.AddVoiceDuration(int64(frameDurationMs))
 
 					continuousVoiceDuration := state.Vad.GetVoiceContinuousDuration()
-					if state.IsRealTime() && viper.GetInt("chat.realtime_mode") == 1 && continuousVoiceDuration > 360 {
+					if buildinfo.CGOEnabled && state.IsRealTime() && viper.GetInt("chat.realtime_mode") == 1 && continuousVoiceDuration > 360 {
 						// 只有在未触发过的情况下才执行，确保只执行一次
 						if !hasTriggeredCancel {
 							if a.session != nil && a.session.isRealtimeMcpAudioGateActive() {

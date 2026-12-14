@@ -195,3 +195,48 @@ func TestOpusFramesToWavStereo120ms(t *testing.T) {
 		t.Fatalf("incorrect stereo WAV payload (%d bytes)", len(wav))
 	}
 }
+
+func TestRepacketizeStopsImmediatelyWhenContextCanceledDuringEmit(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	output := make(chan []byte) // unbuffered so emit blocks until cancel
+	d := &AudioDecoder{
+		ctx:                ctx,
+		outputOpusChan:     output,
+		perFrameDurationMs: 10,
+		TargetAudioFormat:  "opus",
+	}
+
+	nextCalled := make(chan struct{}, 1)
+	releaseNext := make(chan struct{})
+	defer close(releaseNext)
+
+	done := make(chan error, 1)
+	go func() {
+		four := []byte{0x83, 4, 1, 1, 1, 1} // 10 ms packet matching target
+		done <- d.repacketizeOpusPackets(time.Now().UnixMilli(), 24000, four, func() ([]byte, error) {
+			select {
+			case nextCalled <- struct{}{}:
+			default:
+			}
+			<-releaseNext
+			return nil, context.Canceled
+		})
+	}()
+
+	time.Sleep(20 * time.Millisecond)
+	cancel()
+
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("expected nil on context cancel, got %v", err)
+		}
+	case <-time.After(300 * time.Millisecond):
+		t.Fatal("repacketizeOpusPackets blocked on nextPacket after context cancellation")
+	}
+	select {
+	case <-nextCalled:
+		t.Fatal("nextPacket should not be called after context was canceled during emit")
+	default:
+	}
+}

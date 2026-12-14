@@ -3,6 +3,7 @@ package aliyun_funasr
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -303,7 +304,14 @@ func TestCancelDuringAutomaticFinishAllowsNextTask(t *testing.T) {
 		t.Fatal("finish-task not sent")
 	}
 	cancel()
-	for range results {
+	var cancelErr error
+	for result := range results {
+		if result.Error != nil {
+			cancelErr = result.Error
+		}
+	}
+	if !errors.Is(cancelErr, context.Canceled) {
+		t.Fatalf("expected context.Canceled during finish cancel, got %v", cancelErr)
 	}
 	ctx2, cancel2 := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel2()

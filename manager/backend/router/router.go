@@ -33,6 +33,7 @@ func Setup(db *gorm.DB, cfg *config.Config) *gin.Engine {
 		WebSocketController: webSocketController,
 		InternalAuthToken:   internalAuthToken,
 		EndpointAuthToken:   endpointAuthToken,
+		SpeakerServiceURL:   cfg.SpeakerService.URL,
 	}
 	userController := &controllers.UserController{
 		DB:                  db,
@@ -230,6 +231,7 @@ func Setup(db *gorm.DB, cfg *config.Config) *gin.Engine {
 			// 外部OpenAPI路由（支持JWT或API Token）
 			openV1 := api.Group("/open/v1")
 			openV1.Use(middleware.OpenAPIAuth(db))
+			openV1.Use(webSocketController.GuardRuntimeCapabilities(cfg.SpeakerService.URL))
 			{
 				openV1.GET("/profile", authController.GetProfile)
 				openV1.GET("/devices", userController.GetMyDevices)

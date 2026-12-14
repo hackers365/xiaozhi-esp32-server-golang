@@ -98,6 +98,165 @@ func TestStreamingRecognizeRedialsAfterFinishedSession(t *testing.T) {
 	}
 }
 
+func TestStreamingRecognizeSessionFinishTimeoutUnblocksNextTurn(t *testing.T) {
+	var connections atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		conn, err := (&websocket.Upgrader{}).Upgrade(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		turn := connections.Add(1)
+		for {
+			var event ClientEvent
+			if conn.ReadJSON(&event) != nil {
+				return
+			}
+			switch event.Type {
+			case "session.update":
+				_ = conn.WriteJSON(ServerEvent{Type: "session.updated"})
+			case "input_audio_buffer.commit":
+				_ = conn.WriteJSON(ServerEvent{Type: "input_audio_buffer.committed"})
+				_ = conn.WriteJSON(ServerEvent{Type: "conversation.item.input_audio_transcription.completed", Transcript: "测试"})
+			case "session.finish":
+				if turn == 2 {
+					_ = conn.WriteJSON(ServerEvent{Type: "session.finished"})
+					return
+				}
+				// Turn 1 intentionally never replies with session.finished and keeps the socket open.
+			}
+		}
+	}))
+	defer server.Close()
+
+	engine, err := NewAliyunQwen3ASR(Config{
+		APIKey:     "test-key",
+		WsURL:      "ws" + strings.TrimPrefix(server.URL, "http"),
+		Model:      "qwen3-asr-flash-realtime",
+		Format:     "pcm",
+		SampleRate: 16000,
+		Language:   "zh",
+		Timeout:    150 * time.Millisecond,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer engine.Close()
+
+	for turn := 0; turn < 2; turn++ {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		t.Cleanup(cancel)
+		audio := make(chan []float32, 1)
+		audio <- []float32{0.1, 0.2}
+		close(audio)
+
+		results, err := engine.StreamingRecognize(ctx, audio)
+		if err != nil {
+			t.Fatalf("turn %d start failed: %v", turn+1, err)
+		}
+
+		done := make(chan string, 1)
+		errCh := make(chan error, 1)
+		go func() {
+			text := ""
+			for result := range results {
+				if result.Error != nil {
+					errCh <- result.Error
+					return
+				}
+				if result.IsFinal {
+					text = result.Text
+				}
+			}
+			done <- text
+		}()
+
+		select {
+		case err := <-errCh:
+			t.Fatalf("turn %d unexpected error: %v", turn+1, err)
+		case text := <-done:
+			if text != "测试" {
+				t.Fatalf("turn %d final text=%q, want 测试", turn+1, text)
+			}
+		case <-time.After(1 * time.Second):
+			t.Fatalf("turn %d hung waiting for recognition cleanup after session.finish timeout", turn+1)
+		}
+	}
+}
+
+func TestStreamingRecognizeCancelDuringDialClosesSocketWithoutLeak(t *testing.T) {
+	upgraded := make(chan struct{}, 1)
+	serverClosed := make(chan struct{}, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		conn, err := (&websocket.Upgrader{}).Upgrade(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer func() {
+			_ = conn.Close()
+			select {
+			case serverClosed <- struct{}{}:
+			default:
+			}
+		}()
+		select {
+		case upgraded <- struct{}{}:
+		default:
+		}
+		for {
+			if _, _, err := conn.ReadMessage(); err != nil {
+				return
+			}
+		}
+	}))
+	defer server.Close()
+
+	engine, err := NewAliyunQwen3ASR(Config{
+		APIKey:     "test-key",
+		WsURL:      "ws" + strings.TrimPrefix(server.URL, "http"),
+		Model:      "qwen3-asr-flash-realtime",
+		Format:     "pcm",
+		SampleRate: 16000,
+		Language:   "zh",
+		Timeout:    time.Second,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer engine.Close()
+
+	for i := 0; i < 5; i++ {
+		ctx, cancel := context.WithCancel(context.Background())
+		audio := make(chan []float32, 1)
+		audio <- []float32{0.1, 0.2}
+		results, err := engine.StreamingRecognize(ctx, audio)
+		if err != nil {
+			cancel()
+			t.Fatal(err)
+		}
+		select {
+		case <-upgraded:
+		case <-time.After(time.Second):
+			cancel()
+			t.Fatal("timed out waiting for websocket upgrade")
+		}
+		cancel()
+		for range results {
+		}
+		select {
+		case <-serverClosed:
+		case <-time.After(time.Second):
+			t.Fatalf("iteration %d: websocket remained open after context cancel", i)
+		}
+		engine.connMu.Lock()
+		leaked := engine.conn != nil
+		engine.connMu.Unlock()
+		if leaked {
+			t.Fatalf("iteration %d: engine.conn leaked after cancel", i)
+		}
+	}
+}
+
 func TestGetTranscriptionTextPrefersTranscript(t *testing.T) {
 	event := &ServerEvent{
 		Transcript: "你们看花花呢？",

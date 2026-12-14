@@ -2014,6 +2014,8 @@ func (s *ChatSession) TraceTtsStop(ctx context.Context, ts int64, err error) {
 
 func (s *ChatSession) validateListenCapabilities() error {
 	if !buildinfo.CGOEnabled && s.clientState.ListenMode != "manual" && !s.clientState.Asr.AutoEnd {
+		s.clientState.SetClientVoiceStop(true)
+		s.clientState.SetStatus(ClientStatusInit)
 		s.clientState.SetListenPhase(ListenPhaseIdle)
 		return fmt.Errorf("automatic listening requires cloud VAD (auto_end=true) or cgo_enable=1")
 	}
