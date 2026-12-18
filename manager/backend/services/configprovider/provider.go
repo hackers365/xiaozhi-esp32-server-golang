@@ -10,6 +10,7 @@ var knownProviders = map[string]map[string]struct{}{
 	},
 	"asr": {
 		"funasr": {}, "aliyun_funasr": {}, "doubao": {}, "aliyun_qwen3": {}, "mimo": {}, "xunfei": {},
+		"tencent": {},
 	},
 	"llm": {
 		"openai": {}, "ollama": {}, "azure": {}, "anthropic": {}, "zhipu": {}, "aliyun": {},

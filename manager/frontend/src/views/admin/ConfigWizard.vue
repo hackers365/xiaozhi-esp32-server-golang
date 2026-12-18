@@ -932,6 +932,8 @@ async function loadAsrIfExists() {
       Object.assign(asrForm.aliyun_qwen3, data.aliyun_qwen3 || data)
     } else if (provider === 'xunfei') {
       Object.assign(asrForm.xunfei, data.xunfei || data)
+    } else if (provider === 'tencent') {
+      asrForm[provider] = { ...(data[provider] || data) }
     } else {
       const obj = data.funasr || data
       const funasr = { ...asrForm.funasr }

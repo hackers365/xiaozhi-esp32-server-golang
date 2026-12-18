@@ -8,6 +8,7 @@
         <el-option label="Aliyun Qwen3" value="aliyun_qwen3" />
         <el-option label="小米 MiMo" value="mimo" />
         <el-option label="讯飞" value="xunfei" />
+        <el-option label="腾讯云实时语音识别" value="tencent" />
       </el-select>
     </el-form-item>
     <el-form-item label="配置名称" prop="name">
@@ -16,6 +17,20 @@
     <el-form-item label="配置ID" prop="config_id">
       <el-input v-model="model.config_id" placeholder="请输入唯一的配置ID" />
     </el-form-item>
+    <div v-if="model.provider === 'tencent' && model.tencent">
+      <el-form-item label="AppID" :prop="`${model.provider}.appid`" :rules="[{ required: true, pattern: /^\d+$/, message: '请输入数字 AppID' }]">
+        <el-input v-model.trim="model[model.provider].appid" />
+      </el-form-item>
+      <el-form-item label="SecretId" :prop="`${model.provider}.secret_id`" :rules="[{ required: true, message: '请输入 SecretId' }]">
+        <el-input v-model.trim="model[model.provider].secret_id" />
+      </el-form-item>
+      <el-form-item label="SecretKey" :prop="`${model.provider}.secret_key`" :rules="[{ required: true, message: '请输入 SecretKey' }]">
+        <el-input v-model.trim="model[model.provider].secret_key" type="password" show-password />
+      </el-form-item>
+      <el-form-item label="识别引擎">
+        <el-input v-model.trim="model.tencent.engine_model_type" />
+      </el-form-item>
+    </div>
     <div v-if="model.provider === 'mimo'">
       <el-form-item label="API Key" prop="mimo.api_key">
         <el-input v-model="model.mimo.api_key" type="password" show-password placeholder="留空使用 MIMO_API_KEY" />
@@ -363,6 +378,14 @@ const ASR_PROVIDER_DEFAULTS = {
   }
 }
 
+Object.assign(ASR_PROVIDER_DEFAULTS, {
+  tencent: {
+    name: '腾讯云实时语音识别',
+    config_id: 'tencent_default',
+    data: { appid: '', secret_id: '', secret_key: '', engine_model_type: '16k_zh' }
+  }
+})
+
 const defaultNames = new Set(['默认ASR', ...Object.values(ASR_PROVIDER_DEFAULTS).map(item => item.name)])
 const defaultConfigIds = new Set(Object.values(ASR_PROVIDER_DEFAULTS).flatMap(item => [item.config_id, item.config_id.replace(/_default$/, '')]))
 
@@ -430,6 +453,7 @@ function getJsonData() {
   if (m.provider === 'aliyun_qwen3') return JSON.stringify(m.aliyun_qwen3 || {})
   if (m.provider === 'mimo') return JSON.stringify(m.mimo || {})
   if (m.provider === 'xunfei') return JSON.stringify(m.xunfei || {})
+  if (m.provider === 'tencent') return JSON.stringify(m.tencent || {})
   return '{}'
 }
 
