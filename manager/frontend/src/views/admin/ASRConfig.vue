@@ -364,6 +364,8 @@ const editConfig = (config) => {
       form.aliyun_qwen3 = { ...form.aliyun_qwen3, ...configObj }
     } else if (config.provider === 'mimo') {
       form.mimo = { ...form.mimo, ...(configObj.mimo || configObj) }
+    } else if (config.provider === 'tencent') {
+      form[config.provider] = { ...(configObj[config.provider] || configObj) }
     } else if (configObj.xunfei) {
       form.xunfei = { ...form.xunfei, ...configObj.xunfei }
     } else if (config.provider === 'xunfei' && (configObj.appid || configObj.api_key || configObj.api_secret)) {
@@ -575,6 +577,7 @@ const resetForm = () => {
   form.name = ''
   form.config_id = ''
   form.provider = ''
+  delete form.tencent
   form.is_default = false
   form.enabled = true
   form.funasr = {

@@ -59,6 +59,8 @@ func NewAsrProvider(asrType string, config map[string]interface{}) (AsrProvider,
 		return provider, err
 	case constants.AsrTypeMiMo:
 		return NewMiMoASRAdapter(config)
+	case "tencent":
+		return newTencentASR(config)
 	case constants.AsrTypeXunfei:
 		log.Info("使用 讯飞 ASR 提供者")
 		provider, err := NewXunfeiAdapter(config)
@@ -69,6 +71,6 @@ func NewAsrProvider(asrType string, config map[string]interface{}) (AsrProvider,
 		}
 		return provider, err
 	default:
-		return nil, fmt.Errorf("不支持的ASR引擎类型: %s，目前仅支持 'funasr', 'aliyun_funasr', 'doubao', 'aliyun_qwen3', 'mimo', 'xunfei'", asrType)
+		return nil, fmt.Errorf("不支持的ASR引擎类型: %s，目前仅支持 'funasr', 'aliyun_funasr', 'doubao', 'aliyun_qwen3', 'mimo', 'xunfei', 'tencent'", asrType)
 	}
 }

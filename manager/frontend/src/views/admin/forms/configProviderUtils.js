@@ -1,6 +1,6 @@
 const providers = {
   vad: new Set(['ten_vad', 'webrtc_vad', 'silero_vad']),
-  asr: new Set(['funasr', 'aliyun_funasr', 'doubao', 'aliyun_qwen3', 'mimo', 'xunfei']),
+  asr: new Set(['funasr', 'aliyun_funasr', 'doubao', 'aliyun_qwen3', 'mimo', 'xunfei', 'tencent']),
   tts: new Set([
     'doubao',
     'doubao_ws',

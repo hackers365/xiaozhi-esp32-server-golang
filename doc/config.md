@@ -30,6 +30,22 @@
 - 详细参数释义请参考每个模块的注释。
 - 如需扩展 AI 能力，可在 llm/tts/vad/asr/vision 等模块补充 provider 及参数。
 
+### 腾讯云实时语音识别
+
+在控制台的 ASR 配置中选择「腾讯云实时语音识别」，填写开通语音识别服务的账号 AppID、SecretId 和 SecretKey。现有默认供应商不会改变。
+
+| 字段 | 获取入口 |
+| --- | --- |
+| `appid`（AppID） | 登录[腾讯云账号中心](https://console.cloud.tencent.com/developer)，查看数字 AppID，不要填写 UIN。 |
+| `secret_id`（SecretId） | 登录[腾讯云 API 密钥管理](https://console.cloud.tencent.com/cam/capi)，查看或创建 API 密钥。 |
+| `secret_key`（SecretKey） | 在[腾讯云 API 密钥管理](https://console.cloud.tencent.com/cam/capi)获取与 SecretId 配对的 SecretKey。 |
+
+首次使用请先[开通语音识别服务](https://cloud.tencent.com/document/product/1093/54362)。鉴权参数详见[实时语音识别 WebSocket 官方文档](https://cloud.tencent.com/document/product/1093/48982)。
+
+- `tencent`：实时语音识别，`engine_model_type` 默认 `16k_zh`，应选择支持 16 kHz 单声道 PCM 的引擎。
+
+YAML 配置在 `asr` 下为配置 ID 添加子项，设置 `provider: tencent`，并填写 `appid`、`secret_id`、`secret_key` 及所需的可选字段。`asr.provider` 选择配置 ID。请勿提交真实密钥。
+
 ## 配置文件示例
 
 ```yaml

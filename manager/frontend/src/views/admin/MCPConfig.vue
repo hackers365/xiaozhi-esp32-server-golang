@@ -104,6 +104,17 @@
                   <el-input v-model="server.url" placeholder="例如：https://example.com/mcp" />
                 </el-form-item>
 
+                <el-form-item label="Bearer Token" class="field-span-full">
+                  <el-input
+                    v-model="server._bearer_token"
+                    type="password"
+                    show-password
+                    clearable
+                    autocomplete="off"
+                    placeholder="选填，输入 Token"
+                  />
+                </el-form-item>
+
                 <el-form-item :label="'启用状态'" :prop="`mcp.global.servers.${index}.enabled`">
                   <div class="switch-field">
                     <div>
@@ -207,6 +218,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Plus, Delete } from '@element-plus/icons-vue'
 import api from '@/utils/api'
+import { getMcpBearerToken, withMcpBearerToken } from './forms/mcpServerAuth.js'
 
 const loading = ref(false)
 const saving = ref(false)
@@ -248,6 +260,7 @@ const createGlobalServer = () => ({
   url: '',
   enabled: true,
   allowed_tools: [],
+  _bearer_token: '',
   _tool_options: [],
   _tools_loading: false
 })
@@ -282,6 +295,7 @@ const normalizeGlobalServer = (server = {}) => {
     url: server.url || '',
     enabled: server.enabled !== false,
     allowed_tools: Array.isArray(server.allowed_tools) ? [...server.allowed_tools] : [],
+    _bearer_token: getMcpBearerToken(server.headers),
     _tool_options: [],
     _tools_loading: false
   }
@@ -313,6 +327,13 @@ const removeGlobalServer = (index) => {
 const sanitizeGlobalServers = () => {
   return form.mcp.global.servers.map((server) => {
     const sanitized = { ...server }
+    const headers = withMcpBearerToken(server.headers, server._bearer_token)
+    if (headers) {
+      sanitized.headers = headers
+    } else {
+      delete sanitized.headers
+    }
+    delete sanitized._bearer_token
     delete sanitized._tool_options
     delete sanitized._tools_loading
     return sanitized
@@ -342,7 +363,7 @@ const discoverGlobalServerTools = async (server) => {
     const response = await api.post('/admin/mcp-configs/discover-tools', {
       transport: server.type,
       url: server.url,
-      headers: server.headers || null
+      headers: withMcpBearerToken(server.headers, server._bearer_token)
     })
     mergeServerToolOptions(server, response.data?.data?.tools || [])
     ElMessage.success(`探测到 ${server._tool_options.length} 个工具`)
