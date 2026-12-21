@@ -21,7 +21,11 @@ func main() {
 
 	// 加载配置
 	cfg := config.LoadWithPath(configFile)
-	if err := middleware.ConfigureJWT(cfg.JWT.Secret, cfg.JWT.ExpireHour); err != nil {
+	jwtSecret, err := config.ResolveOrCreateJWTSecret(configFile, cfg.JWT.Secret)
+	if err != nil {
+		log.Fatal("JWT 密钥加载失败: ", err)
+	}
+	if err := middleware.ConfigureJWT(jwtSecret, cfg.JWT.ExpireHour); err != nil {
 		log.Fatal("JWT 配置无效: ", err)
 	}
 

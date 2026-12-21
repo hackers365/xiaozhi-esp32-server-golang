@@ -59,8 +59,8 @@ services:
   # 后端管理服务（本地构建版本）
   backend:
     build:
-      context: ../../manager/backend
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: docker/Dockerfile.backend
     container_name: xiaozhi-backend
     ports:
       - "8081:8080"        # 后端管理服务 端口 映射至宿主机 28080
@@ -83,8 +83,8 @@ services:
   # 前端管理服务（本地构建版本）
   frontend:
     build:
-      context: ../../manager/frontend
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: docker/Dockerfile.frontend
     container_name: xiaozhi-frontend
     ports:
       - "8080:80"           # 前端管理服务 端口 映射至宿主机 18080

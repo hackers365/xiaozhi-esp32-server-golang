@@ -57,7 +57,9 @@
                 <div class="captcha-copy">
                   <span class="captcha-label">人机验证</span>
                   <strong>{{ loginCaptchaPrompt || '正在生成题目...' }}</strong>
-                  <p>简单算术题，防止脚本批量登录。</p>
+                  <p :class="{ 'captcha-error-text': Boolean(loginCaptchaError) }">
+                    {{ loginCaptchaError || '简单算术题，防止脚本批量登录。' }}
+                  </p>
                 </div>
                 <el-button
                   link
@@ -122,7 +124,9 @@
                 <div class="captcha-copy">
                   <span class="captcha-label">人机验证</span>
                   <strong>{{ registerCaptchaPrompt || '正在生成题目...' }}</strong>
-                  <p>完成简单算式后再提交注册。</p>
+                  <p :class="{ 'captcha-error-text': Boolean(registerCaptchaError) }">
+                    {{ registerCaptchaError || '完成简单算式后再提交注册。' }}
+                  </p>
                 </div>
                 <el-button
                   link
@@ -166,6 +170,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useAuthStore } from '../stores/auth'
 import api from '../utils/api'
+import { formatCaptchaError, parseCaptchaChallenge } from '../utils/captcha'
 import { getPostLoginRedirectPath } from '../utils/authRedirect'
 import { checkNeedsSetup } from '../utils/setupStatus'
 import appLogo from '@/assets/brand/app-logo.webp'
@@ -179,6 +184,8 @@ const loginFormRef = ref()
 const registerFormRef = ref()
 const loginCaptchaPrompt = ref('')
 const registerCaptchaPrompt = ref('')
+const loginCaptchaError = ref('')
+const registerCaptchaError = ref('')
 const loginCaptchaLoading = ref(false)
 const registerCaptchaLoading = ref(false)
 const loginCaptchaEnabled = ref(true)
@@ -244,18 +251,22 @@ const registerRules = {
   ]
 }
 
-const fetchCaptcha = async (form, promptRef, loadingRef, formRef) => {
+const fetchCaptcha = async (form, promptRef, errorRef, loadingRef, formRef) => {
   loadingRef.value = true
+  errorRef.value = ''
   try {
     const { data } = await api.get('/captcha/challenge', { silentError: true })
-    form.captchaId = data.captchaId
+    const challenge = parseCaptchaChallenge(data)
+    form.captchaId = challenge.captchaId
     form.captchaAnswer = ''
-    promptRef.value = data.prompt
+    promptRef.value = challenge.prompt
     formRef?.value?.clearValidate?.(['captchaAnswer'])
   } catch (error) {
+    console.error('加载人机验证失败:', error)
     form.captchaId = ''
     form.captchaAnswer = ''
     promptRef.value = '题目加载失败，请换一题重试'
+    errorRef.value = formatCaptchaError(error)
   } finally {
     loadingRef.value = false
   }
@@ -265,6 +276,7 @@ const clearLoginCaptcha = () => {
   loginForm.captchaId = ''
   loginForm.captchaAnswer = ''
   loginCaptchaPrompt.value = ''
+  loginCaptchaError.value = ''
   loginFormRef.value?.clearValidate?.(['captchaAnswer'])
 }
 
@@ -286,11 +298,11 @@ const refreshLoginCaptcha = async () => {
     clearLoginCaptcha()
     return
   }
-  await fetchCaptcha(loginForm, loginCaptchaPrompt, loginCaptchaLoading, loginFormRef)
+  await fetchCaptcha(loginForm, loginCaptchaPrompt, loginCaptchaError, loginCaptchaLoading, loginFormRef)
 }
 
 const refreshRegisterCaptcha = async () => {
-  await fetchCaptcha(registerForm, registerCaptchaPrompt, registerCaptchaLoading, registerFormRef)
+  await fetchCaptcha(registerForm, registerCaptchaPrompt, registerCaptchaError, registerCaptchaLoading, registerFormRef)
 }
 
 const handleLogin = async () => {
@@ -303,7 +315,7 @@ const handleLogin = async () => {
   }
 
   if (loginCaptchaEnabled.value && !loginForm.captchaId) {
-    ElMessage.error('人机验证加载失败，请换一题重试')
+    ElMessage.error(loginCaptchaError.value || '人机验证加载失败，请换一题重试')
     await refreshLoginCaptcha()
     return
   }
@@ -341,7 +353,7 @@ const handleRegister = async () => {
   }
 
   if (!registerForm.captchaId) {
-    ElMessage.error('人机验证加载失败，请换一题重试')
+    ElMessage.error(registerCaptchaError.value || '人机验证加载失败，请换一题重试')
     await refreshRegisterCaptcha()
     return
   }
@@ -539,6 +551,10 @@ onMounted(async () => {
   color: var(--apple-text-secondary);
   font-size: 13px;
   line-height: 1.6;
+}
+
+.captcha-copy p.captcha-error-text {
+  color: #dc2626;
 }
 
 .captcha-label {

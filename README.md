@@ -40,7 +40,7 @@ xiaozhi-esp32-server-golang 是一款高性能、全流式的 AI 后端服务，
 - **Release 页面**：<https://github.com/hackers365/xiaozhi-esp32-server-golang/releases>
 - **使用教程**：[doc/quickstart_bundle_tutorial.md](doc/quickstart_bundle_tutorial.md)
 
-单机可直接启动，未配置时会自动生成进程内 JWT 密钥，重启后需要重新登录。需要跨重启或多实例共享登录时，请参阅[启动包密钥配置](doc/quickstart_bundle_tutorial.md#jwt-密钥)。
+单机可直接启动，未配置时会在配置文件同级目录自动生成独立随机密钥文件 `jwt_secret.key`（重启不掉登录态；若目录只读则自动降级为进程内随机密钥）。需要手动指定或多实例统一密钥时，请参阅[启动包密钥配置](doc/quickstart_bundle_tutorial.md#jwt-密钥)。
 
 启动后访问 **http://<服务器IP或域名>:8080** 进入 Web 控制台进行配置。
 

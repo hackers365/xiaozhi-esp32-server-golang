@@ -36,7 +36,11 @@ func StartManagerHTTP(configPath string) {
 	log.Infof("正在启动内嵌 manager HTTP 服务，配置文件: %s", configPath)
 
 	cfg := mbconfig.LoadWithPath(configPath)
-	if err := middleware.ConfigureJWT(cfg.JWT.Secret, cfg.JWT.ExpireHour); err != nil {
+	jwtSecret, err := mbconfig.ResolveOrCreateJWTSecret(configPath, cfg.JWT.Secret)
+	if err != nil {
+		log.Fatalf("manager JWT 密钥加载失败: %v", err)
+	}
+	if err := middleware.ConfigureJWT(jwtSecret, cfg.JWT.ExpireHour); err != nil {
 		log.Fatalf("manager JWT 配置无效: %v", err)
 	}
 	port := cfg.Server.Port

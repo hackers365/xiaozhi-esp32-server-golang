@@ -67,7 +67,7 @@ docker compose up -d
 ### 2. 主程序服务 (xiaozhi-main-server)
 
 **配置信息：**
-- 镜像：`docker.jsdelivr.fyi/hackers365/xiaozhi_server:0.5`
+- 镜像：`ghcr.io/hackers365/xiaozhi_server`（具体版本见 `docker-compose.yml`）
 - 端口映射：
   - `8989:8989` - WebSocket 服务
   - `2882:2883` - MQTT 服务
@@ -88,7 +88,7 @@ docker compose up -d
 ### 3. 后端管理服务 (xiaozhi-backend)
 
 **配置信息：**
-- 镜像：`docker.jsdelivr.fyi/hackers365/xiaozhi_manager_backend:0.5`
+- 镜像：`ghcr.io/hackers365/xiaozhi_manager_backend`（具体版本见 `docker-compose.yml`）
 - 端口映射：`8081:8080`
 
 **功能：**
@@ -102,7 +102,7 @@ docker compose up -d
 ### 4. 前端管理服务 (xiaozhi-frontend)
 
 **配置信息：**
-- 镜像：`docker.jsdelivr.fyi/hackers365/xiaozhi_manager_frontend:0.5`
+- 镜像：`ghcr.io/hackers365/xiaozhi_manager_frontend`（具体版本见 `docker-compose.yml`）
 - 端口映射：`8080:80`
 
 **功能：**
@@ -143,7 +143,7 @@ xiaozhi-esp32-server-golang/
 - 主程序配置文件通过卷挂载 `../../config:/workspace/config` 导入
 - 后端配置文件通过卷挂载 `../../manager/backend/config:/root/config` 导入
 
-Manager 未配置密钥时会生成进程内随机密钥，容器重启后需要重新登录。若需跨重启或多副本共享登录，请在 Compose 的 `.env` 中设置 `JWT_SECRET`，或在挂载的后端配置中设置 `jwt.secret`。显式密钥至少 32 字节，应独立随机生成（例如 `openssl rand -hex 32`）。升级时请清空或替换旧默认密钥。
+Manager 未显式配置密钥时，首次启动会自动在挂载目录 `/root/config/jwt_secret.key`（对应宿主机 `manager/backend/config/jwt_secret.key`）生成独立随机密钥并持久保存，容器重启或重建均不掉登录态；若挂载目录只读则自动降级为进程内随机密钥。若需显式指定或多副本统一密钥，请在 Compose 的 `.env` 中设置 `JWT_SECRET`，或在挂载的后端配置中设置 `jwt.secret`（至少 32 字节，例如 `openssl rand -hex 32`）。升级时请清空或替换旧默认密钥。
 
 ### 3. 启动服务
 
@@ -326,6 +326,21 @@ docker network inspect xiaozhi-network
 
 docker compose exec main-server ping mysql
 ```
+
+### 4. 控制台登录页验证码刷不出来
+
+通常表示前端页面已加载，但 `/api/captcha/challenge` 请求未正常到达 `xiaozhi-backend`：
+
+```bash
+cd docker/docker-composer/
+docker compose ps
+docker compose logs --tail=100 backend
+```
+
+常见原因与处理：
+- **后端日志报 `JWT 配置无效: JWT secret is empty`**：所使用的后端镜像版本过旧（例如 `0.6.5`），尚未支持自动生成 `jwt_secret.key` 或 `JWT_SECRET` 环境变量。请升级到新版镜像，或在 `manager/backend/config/config.json` 的 `jwt.secret` 中填入 32 字节以上随机字符串后执行 `docker compose restart backend`。
+- **后端日志报 `the previous default JWT secret is not allowed`**：沿用了旧版默认密钥 `xiaozhi_admin_secret_key`，请将 `jwt.secret` 清空为 `""`（由后端自动生成 `jwt_secret.key`）或替换为新的 32 字节以上随机密钥。
+- **使用自定义反向代理**：请确认 `/api` 前缀已正确转发到后端，而非被 SPA 静态回退成 `index.html`。
 
 ## 性能优化建议
 

@@ -23,7 +23,7 @@
     "database": "xiaozhi_admin" // 数据库名称
   },
   "jwt": {
-    "secret": "", // 留空使用进程内随机密钥，也可设置 JWT_SECRET
+    "secret": "", // 留空则首次启动自动在同级目录生成 jwt_secret.key，也可设置 JWT_SECRET
     "expire_hour": 24           // Token过期时间(小时)
   }
 }
@@ -31,7 +31,7 @@
 
 ## 使用方法
 
-非空白的 `JWT_SECRET` 优先于 `jwt.secret`。两者均未配置时，后端生成进程内随机密钥，重启后已有 JWT 失效。需要跨重启或多实例共享登录时，请配置同一把至少 32 字节的独立随机密钥（例如 `openssl rand -hex 32`）。旧默认密钥不能再使用；升级时请移除或替换。
+非空白的 `JWT_SECRET` 优先于 `jwt.secret`。两者均未配置时，后端首次启动会在配置文件同级目录自动生成 32 字节随机密钥并持久化到 `jwt_secret.key`（权限 `0600`，不写入数据库，且已被 `.gitignore` 的 `*.key` 忽略），重启后已有 JWT 依然有效；若目录只读无法写入，则自动降级为进程内随机密钥。需要显式指定或多实例不共享配置目录时，请配置同一把至少 32 字节的独立随机密钥（例如 `openssl rand -hex 32`）。旧默认密钥不能再使用；升级时请移除或替换。
 
 ### 1. 命令行参数
 
@@ -69,7 +69,7 @@ start.bat help               # 显示帮助
 ### 开发环境 (config.dev.json)
 - 使用debug模式
 - 数据库名称添加_dev后缀
-- JWT 密钥可留空，由进程随机生成
+- JWT 密钥可留空，首次启动自动在同级目录生成 `jwt_secret.key`
 - Token过期时间可以设置较长
 
 ### 生产环境 (config.prod.json)
