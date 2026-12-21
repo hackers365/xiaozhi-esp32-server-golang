@@ -21,6 +21,37 @@ func TestNormalizeProviderInfersKnownProviderInsteadOfConfigID(t *testing.T) {
 			want: "openai",
 		},
 		{
+			name:       "asr tencent custom id with appid and secret_id",
+			configType: "asr",
+			configID:   "cloud_cn_asr",
+			data: map[string]interface{}{
+				"appid":      "123456",
+				"secret_id":  "sid",
+				"secret_key": "skey",
+			},
+			want: "tencent",
+		},
+		{
+			name:       "asr tencent inferred from engine_model_type",
+			configType: "asr",
+			configID:   "custom_asr",
+			data: map[string]interface{}{
+				"appid":             123456,
+				"engine_model_type": "16k_zh",
+			},
+			want: "tencent",
+		},
+		{
+			name:       "asr xunfei custom id with appid and api_secret",
+			configType: "asr",
+			configID:   "xf_asr",
+			data: map[string]interface{}{
+				"appid":      "xf123",
+				"api_secret": "xfsecret",
+			},
+			want: "xunfei",
+		},
+		{
 			name:       "asr funasr custom id",
 			configType: "asr",
 			configID:   "local_asr",

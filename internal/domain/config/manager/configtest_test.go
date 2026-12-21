@@ -31,3 +31,33 @@ func TestVADTestSampleCountUsesTenHopSize(t *testing.T) {
 		t.Fatalf("vadTestSampleCount() = %d, want 320", got)
 	}
 }
+
+func TestRedactSensitiveCoversTencentAndXunfeiSecrets(t *testing.T) {
+	input := map[string]interface{}{
+		"asr": map[string]interface{}{
+			"tencent": map[string]interface{}{
+				"appid":      "123456",
+				"secret_id":  "sid",
+				"secret_key": "super-secret-key",
+			},
+			"xunfei": map[string]interface{}{
+				"api_key":    "xf-key",
+				"api_secret": "xf-secret",
+			},
+		},
+	}
+
+	got := redactSensitive(input)
+	asrMap := got["asr"].(map[string]interface{})
+	tencentMap := asrMap["tencent"].(map[string]interface{})
+	if tencentMap["secret_key"] != "***" {
+		t.Fatalf("secret_key = %v, want ***", tencentMap["secret_key"])
+	}
+	if tencentMap["appid"] != "123456" {
+		t.Fatalf("appid = %v, want 123456", tencentMap["appid"])
+	}
+	xunfeiMap := asrMap["xunfei"].(map[string]interface{})
+	if xunfeiMap["api_secret"] != "***" || xunfeiMap["api_key"] != "***" {
+		t.Fatalf("xunfei secrets not redacted: %+v", xunfeiMap)
+	}
+}

@@ -26,3 +26,14 @@ test('leaves a non-Bearer Authorization header alone unless a token is entered',
   assert.deepEqual(withMcpBearerToken(headers, ''), headers)
   assert.deepEqual(withMcpBearerToken(headers, 'abc123'), { Authorization: 'Bearer abc123' })
 })
+
+test('handles null/undefined token inputs and clears empty Bearer headers', () => {
+  assert.equal(withMcpBearerToken(undefined, null), null)
+  assert.equal(withMcpBearerToken(undefined, undefined), null)
+  assert.equal(withMcpBearerToken({ Authorization: 'Bearer' }, ''), null)
+  assert.equal(withMcpBearerToken({ authorization: 'Bearer   ' }, null), null)
+  assert.deepEqual(
+    withMcpBearerToken({ Authorization: 'Bearer   ', 'X-Trace': '1' }, undefined),
+    { 'X-Trace': '1' }
+  )
+})

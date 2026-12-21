@@ -211,6 +211,13 @@ const form = reactive({
     accent: 'mandarin',
     sample_rate: 16000,
     timeout: 30
+  },
+  tencent: {
+    appid: '',
+    secret_id: '',
+    secret_key: '',
+    engine_model_type: '16k_zh',
+    timeout: 30
   }
 })
 
@@ -365,7 +372,11 @@ const editConfig = (config) => {
     } else if (config.provider === 'mimo') {
       form.mimo = { ...form.mimo, ...(configObj.mimo || configObj) }
     } else if (config.provider === 'tencent') {
-      form[config.provider] = { ...(configObj[config.provider] || configObj) }
+      const tencentConfig = { ...form.tencent, ...(configObj.tencent || configObj) }
+      if (tencentConfig.appid !== undefined && tencentConfig.appid !== null) {
+        tencentConfig.appid = String(tencentConfig.appid)
+      }
+      form.tencent = tencentConfig
     } else if (configObj.xunfei) {
       form.xunfei = { ...form.xunfei, ...configObj.xunfei }
     } else if (config.provider === 'xunfei' && (configObj.appid || configObj.api_key || configObj.api_secret)) {
@@ -577,7 +588,6 @@ const resetForm = () => {
   form.name = ''
   form.config_id = ''
   form.provider = ''
-  delete form.tencent
   form.is_default = false
   form.enabled = true
   form.funasr = {
@@ -637,6 +647,13 @@ const resetForm = () => {
     language: 'zh_cn',
     accent: 'mandarin',
     sample_rate: 16000,
+    timeout: 30
+  }
+  form.tencent = {
+    appid: '',
+    secret_id: '',
+    secret_key: '',
+    engine_model_type: '16k_zh',
     timeout: 30
   }
 }

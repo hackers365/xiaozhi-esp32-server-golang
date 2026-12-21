@@ -212,6 +212,9 @@ func inferVADProvider(data map[string]interface{}) string {
 }
 
 func inferASRProvider(data map[string]interface{}) string {
+	if hasAny(data, "secret_id", "secret_key", "engine_model_type") {
+		return "tencent"
+	}
 	if hasAny(data, "appid", "api_secret") {
 		return "xunfei"
 	}

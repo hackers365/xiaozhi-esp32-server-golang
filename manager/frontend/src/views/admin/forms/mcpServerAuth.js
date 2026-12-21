@@ -1,9 +1,10 @@
 const isAuthorizationHeader = (name) => name.trim().toLowerCase() === 'authorization'
 const bearerPrefix = /^Bearer(?:\s+|$)/i
+const isBearerAuthValue = (value) => typeof value === 'string' && bearerPrefix.test(value.trim())
 
 export const getMcpBearerToken = (headers) => {
   for (const [name, value] of Object.entries(headers || {})) {
-    if (isAuthorizationHeader(name) && typeof value === 'string' && bearerPrefix.test(value.trim())) {
+    if (isAuthorizationHeader(name) && isBearerAuthValue(value)) {
       return value.trim().replace(bearerPrefix, '')
     }
   }
@@ -11,11 +12,11 @@ export const getMcpBearerToken = (headers) => {
 }
 
 export const withMcpBearerToken = (headers, input) => {
-  const token = input.trim().replace(bearerPrefix, '')
+  const token = String(input ?? '').trim().replace(bearerPrefix, '')
   const result = { ...headers }
 
   for (const name of Object.keys(result)) {
-    if (isAuthorizationHeader(name) && (token || getMcpBearerToken({ [name]: result[name] }))) {
+    if (isAuthorizationHeader(name) && (token || isBearerAuthValue(result[name]))) {
       delete result[name]
     }
   }

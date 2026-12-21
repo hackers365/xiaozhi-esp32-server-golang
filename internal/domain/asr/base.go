@@ -59,7 +59,7 @@ func NewAsrProvider(asrType string, config map[string]interface{}) (AsrProvider,
 		return provider, err
 	case constants.AsrTypeMiMo:
 		return NewMiMoASRAdapter(config)
-	case "tencent":
+	case constants.AsrTypeTencent:
 		return newTencentASR(config)
 	case constants.AsrTypeXunfei:
 		log.Info("使用 讯飞 ASR 提供者")

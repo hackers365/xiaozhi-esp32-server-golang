@@ -464,7 +464,8 @@ func mapKeys(m map[string]interface{}) []string {
 
 // 敏感字段名（小写），脱敏后用于日志
 var sensitiveKeys = map[string]bool{
-	"api_key": true, "access_token": true, "token": true, "password": true, "secret": true,
+	"api_key": true, "api_secret": true, "access_token": true, "token": true,
+	"password": true, "secret": true, "secret_key": true,
 }
 
 // redactSensitive 深拷贝 data 并将敏感字段值替换为 "***"，用于 debug 日志

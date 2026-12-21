@@ -296,6 +296,13 @@ const asrForm = reactive({
     accent: 'mandarin',
     sample_rate: 16000,
     timeout: 30
+  },
+  tencent: {
+    appid: '',
+    secret_id: '',
+    secret_key: '',
+    engine_model_type: '16k_zh',
+    timeout: 30
   }
 })
 const asrFormRef = ref()
@@ -933,7 +940,11 @@ async function loadAsrIfExists() {
     } else if (provider === 'xunfei') {
       Object.assign(asrForm.xunfei, data.xunfei || data)
     } else if (provider === 'tencent') {
-      asrForm[provider] = { ...(data[provider] || data) }
+      const tencentConfig = { ...asrForm.tencent, ...(data.tencent || data) }
+      if (tencentConfig.appid !== undefined && tencentConfig.appid !== null) {
+        tencentConfig.appid = String(tencentConfig.appid)
+      }
+      Object.assign(asrForm.tencent, tencentConfig)
     } else {
       const obj = data.funasr || data
       const funasr = { ...asrForm.funasr }

@@ -15,7 +15,7 @@
 - **mqtt_server**：内置 MQTT 服务器参数（可选 TLS）。
 - **udp**：UDP 服务器相关参数。
 - **vad**：语音活动检测（VAD）相关配置，支持 webrtc_vad/silero_vad。
-- **asr**：自动语音识别（ASR）配置，支持 funasr / aliyun_funasr / doubao。
+- **asr**：自动语音识别（ASR）配置，支持 funasr / aliyun_funasr / doubao / aliyun_qwen3 / mimo / xunfei / tencent。
 - **tts**：语音合成（TTS）配置，支持多种引擎（doubao, edge, xiaozhi等）。
 - **llm**：大语言模型（LLM）配置，支持多种 OpenAI 兼容模型。
 - **vision**：视觉模型相关配置。
@@ -42,9 +42,11 @@
 
 首次使用请先[开通语音识别服务](https://cloud.tencent.com/document/product/1093/54362)。鉴权参数详见[实时语音识别 WebSocket 官方文档](https://cloud.tencent.com/document/product/1093/48982)。
 
-- `tencent`：实时语音识别，`engine_model_type` 默认 `16k_zh`，应选择支持 16 kHz 单声道 PCM 的引擎。
+- `tencent`：实时语音识别，支持以下可选字段：
+  - `engine_model_type`：默认 `16k_zh`，应选择支持 16 kHz 单声道 PCM 的引擎（不支持 `8k_` 模型）。
+  - `timeout`：单次识别读超时及 `Process()` 总超时时间（秒），默认 `30`。
 
-YAML 配置在 `asr` 下为配置 ID 添加子项，设置 `provider: tencent`，并填写 `appid`、`secret_id`、`secret_key` 及所需的可选字段。`asr.provider` 选择配置 ID。请勿提交真实密钥。
+YAML 配置在 `asr` 下为配置 ID 添加子项，设置 `provider: tencent`，并填写 `appid`、`secret_id`、`secret_key` 及上述可选字段。`asr.provider` 选择配置 ID。请勿提交真实密钥。
 
 ## 配置文件示例
 
