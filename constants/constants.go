@@ -13,6 +13,7 @@ const (
 	AsrTypeAliyunQwen3  = "aliyun_qwen3"
 	AsrTypeMiMo         = "mimo"
 	AsrTypeXunfei       = "xunfei"
+	AsrTypeTencent      = "tencent"
 )
 
 const (

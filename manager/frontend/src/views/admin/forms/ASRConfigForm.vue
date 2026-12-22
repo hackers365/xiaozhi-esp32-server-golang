@@ -8,6 +8,7 @@
         <el-option label="Aliyun Qwen3" value="aliyun_qwen3" />
         <el-option label="小米 MiMo" value="mimo" />
         <el-option label="讯飞" value="xunfei" />
+        <el-option label="腾讯云实时语音识别" value="tencent" />
       </el-select>
     </el-form-item>
     <el-form-item label="配置名称" prop="name">
@@ -16,6 +17,27 @@
     <el-form-item label="配置ID" prop="config_id">
       <el-input v-model="model.config_id" placeholder="请输入唯一的配置ID" />
     </el-form-item>
+    <div v-if="model.provider === 'tencent' && model.tencent">
+      <el-form-item label="AppID" :prop="`${model.provider}.appid`" :rules="[{ required: true, pattern: /^\d+$/, message: '请输入数字 AppID', trigger: 'blur' }]">
+        <el-input v-model.trim="model[model.provider].appid" placeholder="请输入数字 AppID" />
+      </el-form-item>
+      <el-form-item label="SecretId" :prop="`${model.provider}.secret_id`" :rules="[{ required: true, message: '请输入 SecretId', trigger: 'blur' }]">
+        <el-input v-model.trim="model[model.provider].secret_id" placeholder="请输入 SecretId" />
+      </el-form-item>
+      <el-form-item label="SecretKey" :prop="`${model.provider}.secret_key`" :rules="[{ required: true, message: '请输入 SecretKey', trigger: 'blur' }]">
+        <el-input v-model.trim="model[model.provider].secret_key" type="password" show-password placeholder="请输入 SecretKey" />
+      </el-form-item>
+      <el-form-item label="识别引擎" prop="tencent.engine_model_type" :rules="[{ validator: validateTencentModel, trigger: 'blur' }]">
+        <el-input v-model.trim="model.tencent.engine_model_type" placeholder="16k_zh" />
+        <div class="form-tip">
+          <el-icon><InfoFilled /></el-icon>
+          默认 16k_zh，不支持 8k_ 模型，请使用支持 16 kHz 单声道 PCM 的引擎
+        </div>
+      </el-form-item>
+      <el-form-item label="超时时间(秒)" prop="tencent.timeout">
+        <el-input-number v-model="model.tencent.timeout" :min="1" :max="180" style="width: 100%" />
+      </el-form-item>
+    </div>
     <div v-if="model.provider === 'mimo'">
       <el-form-item label="API Key" prop="mimo.api_key">
         <el-input v-model="model.mimo.api_key" type="password" show-password placeholder="留空使用 MIMO_API_KEY" />
@@ -267,6 +289,15 @@ const props = defineProps({
   rules: { type: Object, default: () => ({}) }
 })
 
+const validateTencentModel = (rule, value, callback) => {
+  const model = String(value ?? '').trim()
+  if (model.startsWith('8k_')) {
+    callback(new Error('不支持 8k_ 模型，请使用支持 16 kHz 单声道 PCM 的引擎'))
+    return
+  }
+  callback()
+}
+
 const formRef = ref()
 
 const ASR_PROVIDER_DEFAULTS = {
@@ -360,6 +391,17 @@ const ASR_PROVIDER_DEFAULTS = {
       sample_rate: 16000,
       timeout: 30
     }
+  },
+  tencent: {
+    name: '腾讯云实时语音识别',
+    config_id: 'tencent_default',
+    data: {
+      appid: '',
+      secret_id: '',
+      secret_key: '',
+      engine_model_type: '16k_zh',
+      timeout: 30
+    }
   }
 }
 
@@ -387,6 +429,9 @@ function ensureProviderData(provider) {
   props.model[provider] = { ...cloneDefaultData(provider), ...(current || {}) }
   if (provider === 'funasr' && !props.model.funasr.mode) {
     props.model.funasr.mode = 'offline'
+  }
+  if (provider === 'tencent' && props.model.tencent.appid !== undefined && props.model.tencent.appid !== null) {
+    props.model.tencent.appid = String(props.model.tencent.appid)
   }
   if (provider === 'aliyun_funasr') {
     const hasLanguageHints = current && Object.prototype.hasOwnProperty.call(current, 'language_hints')
@@ -430,6 +475,7 @@ function getJsonData() {
   if (m.provider === 'aliyun_qwen3') return JSON.stringify(m.aliyun_qwen3 || {})
   if (m.provider === 'mimo') return JSON.stringify(m.mimo || {})
   if (m.provider === 'xunfei') return JSON.stringify(m.xunfei || {})
+  if (m.provider === 'tencent') return JSON.stringify(m.tencent || {})
   return '{}'
 }
 

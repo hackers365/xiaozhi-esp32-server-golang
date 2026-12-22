@@ -1,6 +1,6 @@
 const providers = {
   vad: new Set(['ten_vad', 'webrtc_vad', 'silero_vad']),
-  asr: new Set(['funasr', 'aliyun_funasr', 'doubao', 'aliyun_qwen3', 'mimo', 'xunfei']),
+  asr: new Set(['funasr', 'aliyun_funasr', 'doubao', 'aliyun_qwen3', 'mimo', 'xunfei', 'tencent']),
   tts: new Set([
     'doubao',
     'doubao_ws',
@@ -65,6 +65,7 @@ export function resolveASRProvider(provider, configId, data = {}) {
     const model = stringValue(value, 'model')
     const wsUrl = stringValue(value, 'ws_url')
     if (includes(model, 'mimo-v2.5-asr') || includes(stringValue(value, 'api_url'), 'xiaomimimo.com')) return 'mimo'
+    if (has(value, 'secret_id', 'secret_key', 'engine_model_type')) return 'tencent'
     if (has(value, 'appid', 'api_secret')) return 'xunfei'
     if (includes(model, 'qwen3-asr') || includes(wsUrl, '/realtime')) return 'aliyun_qwen3'
     if (includes(model, 'fun-asr') || includes(wsUrl, '/inference')) return 'aliyun_funasr'
