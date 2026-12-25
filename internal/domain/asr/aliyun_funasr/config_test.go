@@ -3,6 +3,8 @@ package aliyun_funasr
 import (
 	"reflect"
 	"testing"
+
+	"github.com/spf13/viper"
 )
 
 func TestConfigFromMapAcceptsLanguageHints(t *testing.T) {
@@ -50,5 +52,28 @@ func TestConfigFromMapAcceptsLanguageHints(t *testing.T) {
 				t.Fatalf("LanguageHints = %#v, want %#v", conf.LanguageHints, tt.want)
 			}
 		})
+	}
+}
+
+func TestAutomaticEndConfig(t *testing.T) {
+	viper.Set("asr.aliyun_funasr.auto_end", true)
+	viper.Set("asr.aliyun_funasr.max_sentence_silence", 900)
+	t.Cleanup(viper.Reset)
+	conf := ConfigFromMap(nil)
+	if !conf.AutoEnd || conf.MaxSentenceSilence != 900 {
+		t.Fatalf("viper defaults: %+v", conf)
+	}
+	for _, silence := range []any{800, float64(800)} {
+		conf = ConfigFromMap(map[string]any{"aliyun_funasr": map[string]any{"auto_end": false, "max_sentence_silence": silence}})
+		if conf.AutoEnd || conf.MaxSentenceSilence != 800 {
+			t.Fatalf("map override: %+v", conf)
+		}
+	}
+	for _, silence := range []int{-1, 199, 6001} {
+		conf := DefaultConfig()
+		conf.MaxSentenceSilence = silence
+		if _, err := NewAliyunFunASR(conf); err == nil {
+			t.Fatalf("accepted invalid silence %d", silence)
+		}
 	}
 }

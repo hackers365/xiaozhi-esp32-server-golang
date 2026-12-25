@@ -25,6 +25,7 @@ type WebSocketController struct {
 	endpointAuthToken string
 	upgrader          websocket.Upgrader
 	clientsMap        cmap.ConcurrentMap[string, *WebSocketClient]
+	speakerHealth     speakerHealthCache
 }
 
 type WSClientClaims struct {
@@ -35,6 +36,7 @@ type WSClientClaims struct {
 
 // WebSocketClient 连接到Manager Backend的客户端
 type WebSocketClient struct {
+	cgoEnabled   bool
 	ID           string
 	conn         *websocket.Conn
 	controller   *WebSocketController
@@ -143,6 +145,7 @@ func (ctrl *WebSocketController) HandleWebSocket(c *gin.Context) {
 	// 创建新的客户端
 	client := &WebSocketClient{
 		ID:           clientUUID,
+		cgoEnabled:   c.GetHeader("X-Cgo-Enabled") != "false",
 		conn:         conn,
 		controller:   ctrl,
 		requestChans: make(map[string]chan *WebSocketResponse),

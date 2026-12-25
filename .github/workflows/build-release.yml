@@ -90,7 +90,7 @@ jobs:
           - arch: amd64
             runner: macos-15-intel
           - arch: arm64
-            runner: macos-14
+            runner: macos-15
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Set version
@@ -122,20 +122,6 @@ jobs:
           node-version: "20"
           cache: "npm"
           cache-dependency-path: manager/frontend/package-lock.json
-
-      - name: Build libopus (static, macOS)
-        run: |
-          brew update
-          brew install pkg-config autoconf automake libtool
-          OPUS_VERSION="1.3.1"
-          curl -L "https://archive.mozilla.org/pub/opus/opus-${OPUS_VERSION}.tar.gz" -o /tmp/opus.tar.gz
-          tar -xzf /tmp/opus.tar.gz -C /tmp
-          pushd "/tmp/opus-${OPUS_VERSION}"
-          ./configure --enable-static --disable-shared --disable-doc --disable-extra-programs --prefix="$HOME/opus-macos"
-          make -j"$(sysctl -n hw.ncpu)"
-          make install
-          popd
-          echo "PKG_CONFIG_PATH=$HOME/opus-macos/lib/pkgconfig" >> $GITHUB_ENV
 
       - name: Build frontend (embed_ui)
         run: |
@@ -182,7 +168,7 @@ jobs:
           CGO_LDFLAGS: -L${{ env.SHERPA_LIB_DIR }}
         run: |
           go mod tidy
-          go build -v -tags "nolibopusfile asr_server manager embed_ui" \
+          go build -v -tags "asr_server manager embed_ui" \
             -ldflags "-s -w" \
             -o xiaozhi_server ./cmd/server
 
@@ -213,6 +199,31 @@ jobs:
         with:
           name: xiaozhi_server-macos-${{ matrix.arch }}-${{ env.VERSION }}
           path: out/xiaozhi_server-macos-${{ matrix.arch }}-${{ env.VERSION }}
+
+  build-lite:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set version
+        run: echo "VERSION=${GITHUB_REF_NAME//\//-}" >> $GITHUB_ENV
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: manager/frontend/package-lock.json
+      - name: Build six Lite packages
+        run: make release cgo_enable=0
+      - name: Upload Lite packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: xiaozhi_server-lite-${{ env.VERSION }}
+          path: dist/*-lite.zip
+          if-no-files-found: error
 
   release:
     needs:
@@ -270,3 +281,21 @@ jobs:
             release/xiaozhi_server-macos-arm64-${{ env.VERSION }}.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  release-lite:
+    needs: [release, build-lite]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set version
+        run: echo "VERSION=${GITHUB_REF_NAME//\//-}" >> $GITHUB_ENV
+      - name: Download Lite packages
+        uses: actions/download-artifact@v4
+        with:
+          name: xiaozhi_server-lite-${{ env.VERSION }}
+          path: release-lite
+      - name: Add Lite packages to the existing release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$GITHUB_REF_NAME" release-lite/*-lite.zip --clobber

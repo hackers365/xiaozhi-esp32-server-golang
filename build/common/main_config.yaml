@@ -124,7 +124,7 @@ vad:
 
 # 自动语音识别（ASR）配置
 asr:
-  provider: "funasr"  # ASR提供商：funasr 或 doubao
+  provider: "funasr"  # ASR提供商：funasr、aliyun_funasr 或 doubao
   # FunASR配置
   funasr:
     host: "127.0.0.1"          # FunASR服务器地址
@@ -136,6 +136,17 @@ asr:
     max_connections: 5         # 最大连接数
     timeout: 30                # 超时时间（秒）
     auto_end: true             # 是否自动结束
+  # 阿里云 FunASR（Lite 自动/实时监听需要 auto_end: true）
+  aliyun_funasr:
+    api_key: ""               # 留空读取 DASHSCOPE_API_KEY
+    ws_url: "wss://dashscope.aliyuncs.com/api-ws/v1/inference/"
+    model: "fun-asr-realtime"
+    format: "pcm"
+    sample_rate: 16000
+    language_hints: ["zh"]
+    auto_end: false            # true: 由云端 VAD 判停，无需本地 VAD
+    max_sentence_silence: 1300 # 云端断句静音阈值，200-6000 毫秒
+    timeout: 30
   # 豆包ASR配置
   doubao:
     appid: "xxx"                    # 应用ID

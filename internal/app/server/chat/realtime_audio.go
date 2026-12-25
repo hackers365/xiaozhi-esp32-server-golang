@@ -13,8 +13,8 @@ import (
 
 	"github.com/cloudwego/eino/schema"
 
+	"xiaozhi-esp32-server-golang/internal/codec/opus"
 	data_client "xiaozhi-esp32-server-golang/internal/data/client"
-	domainaudio "xiaozhi-esp32-server-golang/internal/domain/audio"
 	"xiaozhi-esp32-server-golang/internal/domain/eventbus"
 	"xiaozhi-esp32-server-golang/internal/domain/realtime"
 	log "xiaozhi-esp32-server-golang/logger"
@@ -29,8 +29,8 @@ type realtimeAudioSession struct {
 	ctx      context.Context
 	cancel   context.CancelFunc
 
-	inputDecoder   *domainaudio.AudioProcesser
-	outputEncoder  *domainaudio.AudioProcesser
+	inputDecoder   *opus.Decoder
+	outputEncoder  *opus.Encoder
 	outputMu       sync.Mutex
 	outputPCM      []int16
 	audioStarted   atomic.Bool
@@ -89,7 +89,7 @@ func (r *realtimeAudioSession) Start(parent context.Context) error {
 		state.InputAudioFormat = input
 	}
 	if strings.EqualFold(input.Format, "opus") {
-		decoder, err := domainaudio.GetAudioProcesser(input.SampleRate, input.Channels, input.FrameDuration)
+		decoder, err := opus.NewDecoder(input.SampleRate, input.Channels)
 		if err != nil {
 			return fmt.Errorf("创建 realtime 输入解码器失败: %w", err)
 		}
@@ -99,7 +99,7 @@ func (r *realtimeAudioSession) Start(parent context.Context) error {
 	}
 	output := state.OutputAudioFormat
 	if strings.EqualFold(output.Format, "opus") {
-		encoder, err := domainaudio.GetAudioProcesser(output.SampleRate, output.Channels, output.FrameDuration)
+		encoder, err := opus.NewEncoder(output.SampleRate, output.Channels, opus.AppAudio)
 		if err != nil {
 			return fmt.Errorf("创建 realtime 输出编码器失败: %w", err)
 		}
@@ -125,7 +125,7 @@ func (r *realtimeAudioSession) FeedAudio(encoded []byte) bool {
 		pcm = realtimePCM16Samples(encoded)
 	} else {
 		decoded := make([]int16, format.SampleRate*format.Channels*120/1000)
-		n, err := r.inputDecoder.Decoder(encoded, decoded)
+		n, err := r.inputDecoder.Decode(encoded, decoded)
 		if err != nil {
 			log.Warnf("realtime 输入音频解码失败: device=%s err=%v", r.owner.clientState.DeviceID, err)
 			return false
@@ -291,7 +291,7 @@ func (r *realtimeAudioSession) emitAudio(raw []byte) {
 
 func (r *realtimeAudioSession) encodeFrame(frame []int16) {
 	encoded := make([]byte, 4096)
-	n, err := r.outputEncoder.Encoder(frame, encoded)
+	n, err := r.outputEncoder.Encode(frame, encoded)
 	if err != nil {
 		log.Warnf("realtime 输出音频编码失败: %v", err)
 		return

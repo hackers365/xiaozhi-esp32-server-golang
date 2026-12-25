@@ -27,6 +27,8 @@ type Config struct {
 	VocabularyID               string
 	DisfluencyRemovalEnabled   bool
 	SemanticPunctuationEnabled bool
+	AutoEnd                    bool
+	MaxSentenceSilence         int
 	Timeout                    time.Duration
 }
 
@@ -101,9 +103,24 @@ func applyViperDefaults(conf *Config) {
 			conf.Timeout = time.Duration(t) * time.Second
 		}
 	}
+	if viper.IsSet(prefix + "auto_end") {
+		conf.AutoEnd = viper.GetBool(prefix + "auto_end")
+	}
+	if viper.IsSet(prefix + "max_sentence_silence") {
+		conf.MaxSentenceSilence = viper.GetInt(prefix + "max_sentence_silence")
+	}
 }
 
 func applyMapOverrides(conf *Config, cfg map[string]interface{}) {
+	if v, ok := cfg["auto_end"].(bool); ok {
+		conf.AutoEnd = v
+	}
+	switch v := cfg["max_sentence_silence"].(type) {
+	case int:
+		conf.MaxSentenceSilence = v
+	case float64:
+		conf.MaxSentenceSilence = int(v)
+	}
 	if v, ok := cfg["api_key"].(string); ok && v != "" {
 		conf.APIKey = v
 	}
