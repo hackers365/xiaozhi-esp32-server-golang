@@ -1,13 +1,18 @@
-FROM golang:1.21-alpine AS builder
+# 注意：需在仓库根目录作为构建上下文执行，例如：
+# docker build -f manager/backend/Dockerfile .
+FROM golang:1.24-alpine AS builder
 
-WORKDIR /app
+WORKDIR /build
 
-# 复制go mod文件
+# 安装必要的系统依赖
+RUN apk add --no-cache git ca-certificates tzdata
+
+# 复制依赖的模块与源代码（保持相对路径层级满足 go.mod 中的 replace 规则）
 COPY go.mod go.sum ./
-RUN go mod download
+COPY pkg/ ./pkg/
+COPY manager/backend/ ./manager/backend/
 
-# 复制源代码
-COPY . .
+WORKDIR /build/manager/backend
 
 # 构建应用
 RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o main .
@@ -19,8 +24,8 @@ RUN apk --no-cache add ca-certificates tzdata
 WORKDIR /root/
 
 # 从构建阶段复制二进制文件
-COPY --from=builder /app/main .
-COPY --from=builder /app/config ./config
+COPY --from=builder /build/manager/backend/main .
+COPY --from=builder /build/manager/backend/config ./config
 
 # 设置时区
 ENV TZ=Asia/Shanghai
