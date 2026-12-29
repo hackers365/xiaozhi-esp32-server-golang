@@ -1,5 +1,7 @@
 # ESP32 小智AI后端部署与使用指南
 本指南提供了在ESP32上使用本项目作为后端的完整部署流程，包括服务器部署、设备配置和控制台配置三大部分。
+
+> 设备端固件源码请参考上游 [78/xiaozhi-esp32](https://github.com/78/xiaozhi-esp32)；如果设备尚未刷入小智固件，可先按官方文档完成[在线编译与网页烧录](https://docs.xiaozhi.me/zh/firmware/online-builder.html)或[烧录与升级固件](https://docs.xiaozhi.me/zh/firmware/flashing.html)（刷入支持热点配网的固件后，即可按下方方式一在配网页面配置自建 OTA 地址）。
 ## 1.服务器部署
 服务器部署方式有两种，一种是本机部署，另一种方式是docker部署。
 ### Docker 部署
@@ -45,6 +47,8 @@ ESP32 设备支持两种方式来配置 OTA 服务器的地址：
     ```json
     "CONFIG_OTA_URL": "http://<你的服务器IP>/xiaozhi/ota/"
     ```
+
+> 本地编译环境搭建（上游最新主干要求 `ESP-IDF v6.0.1+`，推荐 `release/v6.1`）与构建步骤可参考官方文档[《搭建环境与本地构建》](https://docs.xiaozhi.me/zh/development/build-firmware.html)。
 
 ## 3.控制台配置
 ### 服务配置

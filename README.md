@@ -8,6 +8,8 @@
 
 xiaozhi-esp32-server-golang 是一款高性能、全流式的 AI 后端服务，专为物联网与智能语音场景设计。项目基于 Go 语言开发，集成了 ASR（自动语音识别）、LLM（大语言模型）、TTS（语音合成）等核心能力，支持大规模并发与多协议接入，助力智能终端与边缘设备的 AI 语音交互。
 
+本项目兼容上游 [xiaozhi-esp32](https://github.com/78/xiaozhi-esp32) [开放通信协议](https://github.com/78/xiaozhi-esp32/blob/main/README_zh.md#%E5%BC%80%E5%8F%91%E8%80%85%E6%96%87%E6%A1%A3)（WebSocket / MQTT+UDP），ESP32 硬件选型、固件烧录与使用文档可查阅 [docs.xiaozhi.me](https://docs.xiaozhi.me/zh/)。
+
 ---
 
 ## ✨ 主要特性 | Key Features
