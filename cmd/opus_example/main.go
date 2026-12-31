@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/hraban/opus"
+	"xiaozhi-esp32-server-golang/internal/codec/opus"
 )
 
 func main() {

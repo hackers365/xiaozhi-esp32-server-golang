@@ -1,3 +1,5 @@
+//go:build cgo
+
 package silero_vad
 
 import (

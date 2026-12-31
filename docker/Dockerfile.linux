@@ -12,7 +12,6 @@ RUN npm run build
 FROM ubuntu:${UBUNTU_VERSION} AS builder
 
 ARG GO_VERSION=1.24.4
-ARG OPUS_VERSION=1.3.1
 ARG ONNXRUNTIME_VERSION=1.21.0
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -38,13 +37,6 @@ COPY --from=frontend /src/manager/frontend/dist /src/manager/backend/static/dist
 
 RUN test -f asr_server/server/setup.go
 
-RUN wget -q "https://archive.mozilla.org/pub/opus/opus-${OPUS_VERSION}.tar.gz" \
-    && tar xf "opus-${OPUS_VERSION}.tar.gz" \
-    && cd "opus-${OPUS_VERSION}" \
-    && ./configure --enable-static --disable-shared --disable-doc --disable-extra-programs --prefix="/opt/opus-linux" \
-    && make -j"$(nproc)" \
-    && make install
-
 RUN SHERPA_ONNX_GO_VERSION="$(grep -E 'github.com/k2-fsa/sherpa-onnx-go[[:space:]]+v' go.mod | head -n 1 | awk '{print $2}')" \
     && if [ -z "$SHERPA_ONNX_GO_VERSION" ]; then echo "sherpa-onnx-go version not found in go.mod" >&2; exit 1; fi \
     && SHERPA_ONNX_GO_LINUX_VERSION="${SHERPA_ONNX_GO_VERSION#v}" \
@@ -59,13 +51,12 @@ RUN mkdir -p /opt/onnxruntime-linux \
     && cp -r "/tmp/onnxruntime-linux-x64-${ONNXRUNTIME_VERSION}/include" /opt/onnxruntime-linux/ \
     && rm -rf "/tmp/onnxruntime-linux-x64-${ONNXRUNTIME_VERSION}"
 
-ENV PKG_CONFIG_PATH=/opt/opus-linux/lib/pkgconfig
 ENV C_INCLUDE_PATH=/opt/onnxruntime-linux/include
 ENV LIBRARY_PATH=/opt/sherpa-onnx-go-linux/x86_64-unknown-linux-gnu
 ENV CGO_LDFLAGS="-lm -L/opt/sherpa-onnx-go-linux/x86_64-unknown-linux-gnu"
 
 RUN go mod tidy \
-    && go build -v -tags "nolibopusfile asr_server manager embed_ui" \
+    && go build -v -tags "asr_server manager embed_ui" \
        -ldflags "-s -w" \
        -o xiaozhi_server ./cmd/server
 

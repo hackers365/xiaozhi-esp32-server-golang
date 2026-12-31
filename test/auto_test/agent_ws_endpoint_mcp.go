@@ -347,7 +347,8 @@ func buildAgentWsEndpointAgentID(deviceID, caseName string) string {
 	if base == "" {
 		base = "auto-test"
 	}
-	return sanitizeCaseDeviceID(base+"-"+caseName, 72)
+	id := sanitizeDeviceIDSuffix(base + "-" + caseName)
+	return id[:min(len(id), 72)]
 }
 
 func agentWsEndpointHelloHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {

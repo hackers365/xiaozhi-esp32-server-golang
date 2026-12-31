@@ -4,8 +4,9 @@ import (
 	"bytes"
 	"encoding/binary"
 	"fmt"
+	"time"
 
-	"gopkg.in/hraban/opus.v2"
+	"xiaozhi-esp32-server-golang/internal/codec/opus"
 )
 
 var supportedOpusSampleRates = []int{8000, 12000, 16000, 24000, 48000}
@@ -40,15 +41,8 @@ func OggCRC32(data []byte) uint32 {
 // OpusPacketSamples48k 按 RFC 7845 / RFC 6716 计算单个 Opus packet 在固定 48kHz 时钟基准下的采样数。
 // 若 packet 为空或无法解析出合法帧数，则回退为 fallbackDurationMs 对应的 48kHz 采样数。
 func OpusPacketSamples48k(packet []byte, fallbackDurationMs int) uint64 {
-	if len(packet) > 0 {
-		if frameCount, err := opusPacketFrameCount(packet); err == nil && frameCount > 0 {
-			samplesPerFrame := opusPacketSamplesPerFrame(packet[0], 48000)
-			total := samplesPerFrame * frameCount
-			// RFC 6716: 单个 Opus packet 总时长不超过 120ms (5760 samples @ 48kHz)
-			if total > 0 && total <= 5760 {
-				return uint64(total)
-			}
-		}
+	if duration, err := opus.PacketDuration(packet); err == nil {
+		return uint64(duration * 48000 / time.Second)
 	}
 	if fallbackDurationMs <= 0 {
 		fallbackDurationMs = 60

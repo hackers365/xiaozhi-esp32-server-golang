@@ -8,9 +8,11 @@ import (
 	_ "net/http/pprof"
 	"os"
 	"os/signal"
+	"runtime"
 	"sync"
 	"syscall"
 	"xiaozhi-esp32-server-golang/internal/app/server"
+	"xiaozhi-esp32-server-golang/internal/buildinfo"
 	user_config "xiaozhi-esp32-server-golang/internal/domain/config"
 	log "xiaozhi-esp32-server-golang/logger"
 
@@ -24,7 +26,12 @@ func main() {
 	managerConfig := flag.String("manager-config", "", "manager 配置文件路径，启用时可选，默认 manager/backend/config/config.json")
 	asrEnable := flag.Bool("asr-enable", defaultAsrEnable, "是否启用内嵌 asr_server")
 	asrConfig := flag.String("asr-config", "", "asr_server 配置文件路径，启用时可选，默认 asr_server/config.json")
+	showVersion := flag.Bool("version", false, "输出版本和构建信息")
 	flag.Parse()
+	if *showVersion {
+		fmt.Printf("%s %s/%s cgo=%t\n", buildinfo.Version, runtime.GOOS, runtime.GOARCH, buildinfo.CGOEnabled)
+		return
+	}
 
 	if *configFile == "" {
 		fmt.Println("配置文件路径不能为空")

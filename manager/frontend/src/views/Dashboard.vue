@@ -201,7 +201,7 @@
                   <small>调整模型接入、超参与策略</small>
                 </span>
               </button>
-              <button class="quick-action" type="button" @click="$router.push('/admin/vad-config')">
+              <button v-if="runtimeCapabilities.local_vad" class="quick-action" type="button" @click="$router.push('/admin/vad-config')">
                 <span class="quick-action-icon"><el-icon><Cpu /></el-icon></span>
                 <span>
                   <strong>VAD 配置</strong>
@@ -228,6 +228,7 @@
 </template>
 
 <script setup>
+import { runtimeCapabilities } from '../composables/useRuntimeCapabilities'
 import { ref, onMounted } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import api from '@/utils/api'

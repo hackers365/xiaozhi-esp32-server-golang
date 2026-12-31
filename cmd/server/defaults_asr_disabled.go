@@ -1,4 +1,4 @@
-//go:build !asr_server
+//go:build !asr_server || !cgo
 
 package main
 

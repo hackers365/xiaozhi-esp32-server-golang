@@ -9,7 +9,7 @@ import (
 	"math"
 	"os"
 
-	"xiaozhi-esp32-server-golang/internal/domain/audio"
+	"xiaozhi-esp32-server-golang/internal/codec/opus"
 	"xiaozhi-esp32-server-golang/internal/domain/vad/webrtc_vad"
 )
 
@@ -38,7 +38,7 @@ func genOpusFloat32Empty(sampleRate int, durationMs int, channels int, count int
 	// 计算样本数
 	numSamples := int(float64(sampleRate) * float64(durationMs) / 1000.0)
 
-	audioProcesser, err := audio.GetAudioProcesser(sampleRate, channels, 20)
+	encoder, err := opus.NewEncoder(sampleRate, channels, opus.AppAudio)
 	if err != nil {
 		fmt.Printf("获取解码器失败: %v", err)
 		return nil
@@ -47,7 +47,7 @@ func genOpusFloat32Empty(sampleRate int, durationMs int, channels int, count int
 	pcmFrame := make([]int16, numSamples)
 
 	opusFrame := make([]byte, 1000)
-	n, err := audioProcesser.Encoder(pcmFrame, opusFrame)
+	n, err := encoder.Encode(pcmFrame, opusFrame)
 	if err != nil {
 		fmt.Printf("解码失败: %v", err)
 		return nil

@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"strings"
 	"time"
-
-	"xiaozhi-esp32-server-golang/internal/domain/audio"
 	"xiaozhi-esp32-server-golang/internal/domain/tts"
 )
 
@@ -997,8 +995,4 @@ func waitForMCPResultCountEvents(snapshot func() []protocolEvent, expected int, 
 
 func evaluateProtocolCaseFromEvents(events []protocolEvent, testCase *protocolTestCase) error {
 	return evaluateProtocolCase(&sessionRuntime{events: events}, testCase)
-}
-
-func init() {
-	_ = audio.GetAudioProcesser
 }

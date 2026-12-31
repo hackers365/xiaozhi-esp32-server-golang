@@ -16,13 +16,13 @@
 常用编译检查：
 
 ```bash
-CGO_LDFLAGS="-lm" go test -buildvcs=false -tags nolibopusfile ./test/auto_test
+go test -buildvcs=false ./test/auto_test
 ```
 
 典型自动化运行方式：
 
 ```bash
-CGO_LDFLAGS="-lm" go run -buildvcs=false -tags nolibopusfile ./test/auto_test \
+go run -buildvcs=false ./test/auto_test \
   -runner auto \
   -server ws://127.0.0.1:8990/xiaozhi/v1/ \
   -device auto-test-device \
@@ -33,7 +33,7 @@ CGO_LDFLAGS="-lm" go run -buildvcs=false -tags nolibopusfile ./test/auto_test \
 只跑部分 case：
 
 ```bash
-CGO_LDFLAGS="-lm" go run -buildvcs=false -tags nolibopusfile ./test/auto_test \
+go run -buildvcs=false ./test/auto_test \
   -runner auto \
   -server ws://127.0.0.1:8990/xiaozhi/v1/ \
   -device auto-test-device \
@@ -43,8 +43,6 @@ CGO_LDFLAGS="-lm" go run -buildvcs=false -tags nolibopusfile ./test/auto_test \
 当前 VM 共享目录场景建议保留：
 
 - `-buildvcs=false`：避免共享目录 Git owner 检查影响构建。
-- `CGO_LDFLAGS="-lm"`：补齐当前 opus 相关链接依赖。
-- `-tags nolibopusfile`：使用当前自动化测试环境的构建标签。
 
 ---
 
@@ -575,7 +573,7 @@ CGO_LDFLAGS="-lm" go run -buildvcs=false -tags nolibopusfile ./test/auto_test \
 适合快速回归：
 
 ```bash
-CGO_LDFLAGS="-lm" go run -buildvcs=false -tags nolibopusfile ./test/auto_test \
+go run -buildvcs=false ./test/auto_test \
   -runner auto \
   -server ws://127.0.0.1:8990/xiaozhi/v1/ \
   -device smoke-device \
@@ -588,7 +586,7 @@ CGO_LDFLAGS="-lm" go run -buildvcs=false -tags nolibopusfile ./test/auto_test \
 适合改动 WebSocket listen/ASR/TTS/session 状态机后运行：
 
 ```bash
-CGO_LDFLAGS="-lm" go run -buildvcs=false -tags nolibopusfile ./test/auto_test \
+go run -buildvcs=false ./test/auto_test \
   -runner auto \
   -server ws://127.0.0.1:8990/xiaozhi/v1/ \
   -device ws-regression-device \
@@ -601,7 +599,7 @@ CGO_LDFLAGS="-lm" go run -buildvcs=false -tags nolibopusfile ./test/auto_test \
 适合改动 `/mcp` endpoint、MCP session、工具列表刷新、状态管理、离线判定、重连/保活策略后运行：
 
 ```bash
-CGO_LDFLAGS="-lm" go run -buildvcs=false -tags nolibopusfile ./test/auto_test \
+go run -buildvcs=false ./test/auto_test \
   -runner auto \
   -server ws://localhost:9990/xiaozhi/v1/ \
   -device smoke-agent \
@@ -612,7 +610,7 @@ CGO_LDFLAGS="-lm" go run -buildvcs=false -tags nolibopusfile ./test/auto_test \
 长连接保活与 10 分钟工具刷新边界回归：
 
 ```bash
-CGO_LDFLAGS="-lm" go run -buildvcs=false -tags nolibopusfile ./test/auto_test \
+go run -buildvcs=false ./test/auto_test \
   -runner auto \
   -server ws://localhost:9990/xiaozhi/v1/ \
   -device smoke-agent \
@@ -625,7 +623,7 @@ CGO_LDFLAGS="-lm" go run -buildvcs=false -tags nolibopusfile ./test/auto_test \
 适合改动 MQTT/UDP、OTA MQTT 下发、UDP 音频收发后运行：
 
 ```bash
-CGO_LDFLAGS="-lm" go run -buildvcs=false -tags nolibopusfile ./test/auto_test \
+go run -buildvcs=false ./test/auto_test \
   -runner auto \
   -server ws://127.0.0.1:8990/xiaozhi/v1/ \
   -device mqtt-regression-device \
@@ -638,7 +636,7 @@ CGO_LDFLAGS="-lm" go run -buildvcs=false -tags nolibopusfile ./test/auto_test \
 适合改动 `/admin/inject_msg`、speak_request、speak_ready、主动 TTS 后运行：
 
 ```bash
-CGO_LDFLAGS="-lm" go run -buildvcs=false -tags nolibopusfile ./test/auto_test \
+go run -buildvcs=false ./test/auto_test \
   -runner auto \
   -server ws://127.0.0.1:8990/xiaozhi/v1/ \
   -device injected-regression-device \
@@ -651,7 +649,7 @@ CGO_LDFLAGS="-lm" go run -buildvcs=false -tags nolibopusfile ./test/auto_test \
 适合协议改动后完整回归：
 
 ```bash
-CGO_LDFLAGS="-lm" go run -buildvcs=false -tags nolibopusfile ./test/auto_test \
+go run -buildvcs=false ./test/auto_test \
   -runner auto \
   -server ws://127.0.0.1:8990/xiaozhi/v1/ \
   -device full-regression-device \

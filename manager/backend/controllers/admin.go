@@ -111,6 +111,7 @@ type AdminController struct {
 	WebSocketController *WebSocketController
 	InternalAuthToken   string
 	EndpointAuthToken   string
+	SpeakerServiceURL   string
 }
 
 var errDatabaseUnavailable = errors.New("database connection is unavailable")
@@ -1233,7 +1234,10 @@ func (ac *AdminController) TestConfigs(c *gin.Context) {
 	}
 	_ = c.ShouldBindJSON(&body)
 	if len(body.Types) == 0 {
-		body.Types = []string{"ota", "vad", "asr", "llm", "tts"}
+		body.Types = []string{"ota", "asr", "llm", "tts"}
+		if ac.WebSocketController != nil && ac.WebSocketController.localVADAvailable() {
+			body.Types = append(body.Types, "vad")
+		}
 	}
 	if body.ConfigIDs == nil {
 		body.ConfigIDs = make(map[string][]string)
@@ -4238,6 +4242,12 @@ func (ac *AdminController) ImportConfigs(c *gin.Context) {
 		return
 	}
 
+	if ac.WebSocketController != nil {
+		if err := ac.WebSocketController.validateImportConfigCapabilities(importConfig, ac.SpeakerServiceURL); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+	}
 	log.Printf("YAML解析成功，配置键: %v", getMapKeys(importConfig))
 
 	// 开始事务

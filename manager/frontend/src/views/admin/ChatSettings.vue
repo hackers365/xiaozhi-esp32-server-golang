@@ -2,7 +2,7 @@
   <div class="config-page">
     <div class="page-actions">
       <el-button @click="loadSettings" :loading="loading">刷新</el-button>
-      <el-button type="primary" @click="saveSettings" :loading="saving">保存设置</el-button>
+      <el-button type="primary" @click="saveSettings" :loading="saving" :disabled="(form.chat.realtime_mode === 1 && !runtimeCapabilities.local_vad) || (form.chat.realtime_mode === 3 && !runtimeCapabilities.speaker)">保存设置</el-button>
     </div>
 
     <el-card v-loading="loading">
@@ -29,7 +29,7 @@
             单位毫秒。设置为 0 表示不限制会话空闲时长（不会因空闲自动断开）。建议值：30000~120000。
           </div>
         </el-form-item>
-        <el-form-item label="句子结束静音阈值(ms)" prop="chat.chat_max_silence_duration">
+        <el-form-item v-if="runtimeCapabilities.local_vad" label="句子结束静音阈值(ms)" prop="chat.chat_max_silence_duration">
           <el-input-number v-model="form.chat.chat_max_silence_duration" :min="0" :step="10" style="width: 100%;" />
           <div class="form-help">
             用于判定一句话结束：从“有声”转为“静音”持续达到该阈值后，认为句子结束并触发后续处理。默认 400ms。阈值越小响应越快但更易截断，阈值越大更稳但响应更慢，建议 300~600ms。
@@ -37,9 +37,9 @@
         </el-form-item>
         <el-form-item label="实时打断模式" prop="chat.realtime_mode">
           <el-select v-model="form.chat.realtime_mode" style="width: 100%;">
-            <el-option :value="1" label="1 - vad打断模式" />
+            <el-option :disabled="!runtimeCapabilities.local_vad" :value="1" label="1 - vad打断模式" />
             <el-option :value="2" label="2 - asr打断模式" />
-            <el-option :value="3" label="3 - asr识别到声纹时打断" />
+            <el-option :disabled="!runtimeCapabilities.speaker" :value="3" label="3 - asr识别到声纹时打断" />
             <el-option :value="4" label="4 - asr出结果打断" />
           </el-select>
         </el-form-item>
@@ -62,6 +62,7 @@
 </template>
 
 <script setup>
+import { runtimeCapabilities } from '../../composables/useRuntimeCapabilities'
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import api from '../../utils/api'

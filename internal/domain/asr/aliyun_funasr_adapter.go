@@ -16,7 +16,7 @@ type AliyunFunASRAdapter struct {
 // NewAliyunFunASRAdapter creates the adapter.
 func NewAliyunFunASRAdapter(config map[string]interface{}) (AsrProvider, error) {
 	aliyunConfig := aliyun_funasr.ConfigFromMap(config)
-	log.Log().Infof("aliyun funasr config: %+v", aliyunConfig)
+	log.Log().Infof("aliyun funasr: model=%s auto_end=%t", aliyunConfig.Model, aliyunConfig.AutoEnd)
 
 	engine, err := aliyun_funasr.NewAliyunFunASR(aliyunConfig)
 	if err != nil {
