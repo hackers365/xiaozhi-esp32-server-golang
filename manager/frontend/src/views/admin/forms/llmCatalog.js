@@ -146,6 +146,7 @@ const providerTypeMap = {
   doubao: 'openai',
   siliconflow: 'openai',
   deepseek: 'openai',
+  atlascloud: 'openai',
   dify: 'dify',
   coze: 'coze'
 }
@@ -331,6 +332,17 @@ const catalog = {
       ...siliconflowThinkingConfig,
       hint: '自定义模型未命中文档内列表。若模型支持 enable_thinking / thinking_budget，可按文档填写；留空时不会传 thinking_budget。'
     }
+  },
+  atlascloud: {
+    quickUrl: 'https://api.atlascloud.ai/v1',
+    modelPlaceholder: '请选择或输入模型名称',
+    modelHint: 'Atlas Cloud 是 OpenAI 兼容网关，API Key 可在 https://console.atlascloud.ai/api-keys?utm_source=github&utm_medium=link&utm_campaign=xiaozhi-esp32-server-golang 获取，模型列表见 https://www.atlascloud.ai/docs?utm_source=github&utm_medium=link&utm_campaign=xiaozhi-esp32-server-golang 。',
+    models: [
+      createModel('deepseek-ai/deepseek-v4-pro', false),
+      createModel('zai-org/glm-5.2', false),
+      createModel('moonshotai/kimi-k3', false),
+      createModel('qwen/qwen3.5-plus', false)
+    ]
   },
   deepseek: {
     quickUrl: 'https://api.deepseek.com/v1',
