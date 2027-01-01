@@ -14,7 +14,7 @@ var knownProviders = map[string]map[string]struct{}{
 	},
 	"llm": {
 		"openai": {}, "ollama": {}, "azure": {}, "anthropic": {}, "zhipu": {}, "aliyun": {},
-		"doubao": {}, "siliconflow": {}, "deepseek": {}, "dify": {}, "coze": {},
+		"doubao": {}, "siliconflow": {}, "deepseek": {}, "atlascloud": {}, "dify": {}, "coze": {},
 	},
 	"tts": {
 		"doubao": {}, "doubao_ws": {}, "cosyvoice": {}, "edge": {}, "edge_offline": {},
@@ -260,6 +260,8 @@ func inferLLMProvider(data map[string]interface{}) string {
 		return "siliconflow"
 	case containsAny(baseURL, "deepseek.com"):
 		return "deepseek"
+	case containsAny(baseURL, "atlascloud.ai"):
+		return "atlascloud"
 	case containsAny(baseURL, "localhost:11434", "127.0.0.1:11434"):
 		return "ollama"
 	}

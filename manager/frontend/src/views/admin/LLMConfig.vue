@@ -420,6 +420,7 @@ function getProviderLabel(provider) {
     doubao: '豆包',
     siliconflow: '硅基流动',
     deepseek: 'DeepSeek（深度求索）',
+    atlascloud: 'Atlas Cloud',
     openai: 'OpenAI',
     ollama: 'Ollama',
     dify: 'Dify',

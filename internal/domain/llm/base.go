@@ -145,6 +145,8 @@ func resolveDefaultBaseURL(provider string) string {
 		return "https://api.siliconflow.cn/v1"
 	case "deepseek":
 		return "https://api.deepseek.com/v1"
+	case "atlascloud":
+		return "https://api.atlascloud.ai/v1"
 	default:
 		return ""
 	}
@@ -179,7 +181,7 @@ func resolveLLMType(providerName string, config map[string]interface{}) string {
 		return constants.LlmTypeDify
 	case "coze":
 		return constants.LlmTypeCoze
-	case "openai", "azure", "anthropic", "zhipu", "aliyun", "doubao", "siliconflow", "deepseek":
+	case "openai", "azure", "anthropic", "zhipu", "aliyun", "doubao", "siliconflow", "deepseek", "atlascloud":
 		return constants.LlmTypeOpenai
 	}
 
